@@ -14,7 +14,7 @@ class DeveloperAssetTests(unittest.TestCase):
         names = {
             "goal-aligned-design", "codebase-design", "debug-agent-reallink",
             "agent-evaluation-scoring", "session-handoff",
-            "foundry-build", "foundry-gold", "foundry-iterate", "improve-codebase-architecture",
+            "foundry-build", "foundry-gold", "foundry-iterate", "improve-codebase-architecture", "goal-driven-development",
         }
         skills = ROOT / ".agents/skills"
         self.assertEqual(names, {p.parent.name for p in skills.glob("*/SKILL.md")})

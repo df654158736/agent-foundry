@@ -7,7 +7,7 @@ description: Global codebase design principles and shared vocabulary for deep mo
 
 Design **deep modules**: a lot of behaviour behind a small interface, placed at a clean seam, testable through that interface. Use this language and these principles wherever code is being designed or restructured. The aim is leverage for callers, locality for maintainers, and testability for everyone.
 
-For goal alignment, agent behavioural contracts, and real-chain acceptance, apply goal-aligned-design. This skill addresses module and interface structure.
+For goal alignment, agent behavioural contracts, and real-chain acceptance, apply goal-aligned-design. For agent and Harness development, its first principle, including real backend capability limits, generalizable objective invariants, and the responsibility-layer stopping condition, takes precedence over module design preferences or evaluation scores. This skill addresses module and interface structure.
 
 ## Glossary
 

@@ -40,3 +40,12 @@ init 创建全新独立目录，复制该发行版的运行时、锁和开发资
 通过 review RUN 查看或追加逐题业务与正文裁定，compare 的 --require-review 可将候选复核纳入退出码。用法和证据范围见 [独立评审](review.md#运行裁定与接手)。
 
 doctor 的 skills 来自锁定运行时的 Skill 发现逻辑。已有 SKILL.md 被跳过时，skipped_skills 列出相对路径，命令返回 2。服务端实际调用情况从 eval 轨迹核验。
+
+## v0.2 可选证据与交互入口
+
+- eval --context FILE 接受仅包含 data、identity_scope、model_config、dependencies、budget 五项字符串证据引用的 JSON。引用已脱敏；未核写 unknown，不记录密码、身份凭据、真实业务内容。compare 会拒绝不同声明或不同 Target 类型；同一声明仍不等于实际环境可比。未声明或缺失按未证处理。版本/目标实际构建须在原运行证据核对。
+- eval --external-target 显式调用已有业务的评测侧适配器，见 [已有项目接入](adopt.md)。外部 Target 模型/业务摘要保持未知，不伪装成内置模型。现有 chat 与内置 eval 不改。
+- 每题 turns 可继续使用字符串；后续步骤也可使用 {"respond":"clarification-id"}。提供可信 evals/driver.py 的 respond(name, transcript)。transcript 只含此前用户 prompt/实际 answer；不传 Oracle、预期答案或内部 trace。按真实澄清及已确认用户条件生成合法答复，不能猜测未出现的选项。没有合法答复抛出异常，记录未完成而非假装通过。实际发送的 prompt/交付在 interaction.json 及 trace.jsonl，原 case.json 保持冻结；Oracle 用实际证据核对分支。
+- run.json 增加资源汇总，内置模型回调提供的 input/output token 总数只在全部有实际记录时合计，缺失为 null；外部 Target 无完整计量契约，token 总数保持未知。调用数是观测到的调用数，不保证外部完整覆盖；外部零次观测不记零。外部仅可见工具名、缺参数时保留原始事件，不构造完整投影调用。分阶段可从 trace 时间和 parent/call 关联核对，但未观测下游不声称完整计量。
+- compare 默认仍是自动通过门槛，而不是“能力提高”的证明；显示过程/效率独立裁定和实际资源。可选择 --require-process-review 门槛，详见 review.md。保留原自动评分，评测器升级需明确可比契约及独立验证。
+- 并行 upgrade 会保留业务根 archive/（如存在）和旧 Checklist 原文。新版状态规则从 AGENTS 与 docs/archive.md 生效，不覆盖历史内容。可选本地 Hook/自定义 AGENTS 或受管理目录变化仍需审阅差异后单独迁移；不静默复制信任或覆盖。

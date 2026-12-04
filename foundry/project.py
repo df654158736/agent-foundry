@@ -88,6 +88,8 @@ def upgrade(source, destination, *, frontend=False):
     if manifest.get("contract") != 1 or manifest.get("files") != managed_files(source):
         raise ValueError("框架文件已被定制或业务契约版本不兼容，请先审阅差异")
     owned = {"business", "evals", "SPEC.md", "CHECKLIST.md", "README.md"}
+    if (source / "archive").exists() or (source / "archive").is_symlink():
+        owned.add("archive")
     kept_in_source = {".git", ".runs", ".venv", "__pycache__", ".env", "foundry-release.json"}
     extra = {p.name for p in source.iterdir() if not p.name.startswith(".env.")} - owned - kept_in_source - set(CORE)
     if extra:
@@ -103,7 +105,7 @@ def upgrade(source, destination, *, frontend=False):
             path = destination / name
             if path.is_dir():
                 shutil.rmtree(path)
-            else:
+            elif path.exists():
                 path.unlink()
             copy_item(source / name, path)
     except BaseException:

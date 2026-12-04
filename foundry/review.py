@@ -49,6 +49,9 @@ def record(folder, report, decision):
     for field in ("business", "delivery"):
         if decision.get(field) not in VERDICTS:
             raise ValueError(f"{field} 需要明确裁定")
+    for field in ("process", "efficiency"):
+        if field in decision and decision[field] not in VERDICTS:
+            raise ValueError(f"{field} 需要明确裁定")
     evidence = decision.get("evidence")
     if not isinstance(evidence, list) or not evidence:
         raise ValueError("需要本次尝试的证据引用")
@@ -67,7 +70,8 @@ def record(folder, report, decision):
     directory = attempt / "reviews"
     directory.mkdir(exist_ok=True)
     fields = ("revision", "run", "case", "business", "delivery", "reviewer", "reason", "evidence")
-    data = scrub({k: decision[k] for k in fields})
+    data = scrub({k: decision[k] for k in fields} |
+                 {k: decision[k] for k in ("process", "efficiency") if k in decision})
     data["evidence_sha256"] = hashes
     with NamedTemporaryFile(dir=directory, mode="w", encoding="utf-8", delete=False) as temp:
         try:
@@ -83,11 +87,14 @@ def summary(decision):
         return "待复核"
     if decision.get("stale"):
         return f"证据已变更，待复核 (r{decision['revision']})"
-    return f"业务 {decision['business']} / 正文 {decision['delivery']} (r{decision['revision']})"
+    return (f"业务 {decision['business']} / 正文 {decision['delivery']} / "
+            f"过程 {decision.get('process', 'unverified')} / 效率 {decision.get('efficiency', 'unverified')} (r{decision['revision']})")
 
 
-def accepted(decision):
-    return decision is not None and not decision.get("stale") and decision["business"] == decision["delivery"] == "pass"
+def accepted(decision, *, require_process=False):
+    return (decision is not None and not decision.get("stale")
+            and decision["business"] == decision["delivery"] == "pass"
+            and (not require_process or decision.get("process") == decision.get("efficiency") == "pass"))
 
 
 def show(folder, decision_file=None):
