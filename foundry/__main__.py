@@ -22,6 +22,8 @@ def main():
     for command in (initialize_cmd, update):
         command.add_argument("--frontend", action="store_true", help="启用通用 Web 界面审查 Skill")
     sub.add_parser("doctor")
+    from . import quality
+    quality.configure(sub.add_parser("quality", help="能力、评分器和运行证据校验"))
     chat = sub.add_parser("chat")
     chat.add_argument("prompt", nargs="?")
     evaluate = sub.add_parser("eval")
@@ -40,6 +42,8 @@ def main():
     review_cmd.add_argument("--record", type=Path, help="来自实际复核的单用例 JSON")
     args = parser.parse_args()
     root = args.project.resolve()
+    if args.command == "quality":
+        return quality.execute(root, args)
     if args.command == "init":
         print(initialize(args.destination, bool(args.example), frontend=args.frontend))
         return 0

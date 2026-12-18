@@ -2,6 +2,78 @@
 
 给 Codex 一个业务目标，在一个独立项目内把原问做成可运行的智能体，再沿真实证据迭代；也可在已有智能体上接入评测而不重建 Harness。开发者维护业务工具、系统提示词和运行时 Skill；框架随包提供运行时、金标驱动、开发 Skill、两个只读 reviewer 和接续入口。
 
+## 智能体接手与验收手册
+
+### 接手后先判断项目
+
+1. 读取 AGENTS.md 和 docs/constitution.md，核对当前目录、Git 分支、未提交改动及授权。发行源码有 templates/，从这里执行 init。已有 business/ 的项目直接在原项目工作。外部系统按 docs/adopt.md 在独立评测目录适配，禁止覆盖原项目。
+2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。CHECKLIST.md 是唯一活动台账。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
+3. 记录本次影响范围和停止条件。先在原版本走正常入口复现，再补反例和允许的变体。冻结原问、前置、身份、数据、模型、预算、预期和判据。开发、真实调用、写入、发布分别核对授权。项目 Python 扩展只在可信目录执行。凭据从环境注入。
+4. 在首个违约层修改，跑项目自己的模块与集成测试，再按下文校验。发现契约冲突或缺少授权时只停受影响的步骤，继续独立验证。日常文档修正按影响范围验证，无需生成空任务。
+
+### 四项命令
+
+使用 uv 0.12.2 和锁定的 Python 3.12。在生成的调度项目根目录可直接执行以下命令。先核对每条命令的退出状态。新业务先写下文两份文件。旧项目不启用质量校验时原命令保持可用。
+
+```bash
+uv run --locked python -m foundry doctor
+uv run --locked python -m foundry quality check
+uv run --locked python -m foundry quality scorer
+uv run --locked python -m foundry eval --fixture
+```
+
+将终端刚打印的完整运行目录赋给 RUN。不要按修改时间猜测，也不要用旧成功记录替换失败批次。
+
+```bash
+RUN=.runs/替换为本次运行ID
+uv run --locked python -m foundry quality verify "$RUN" --mode fixture
+uv run --locked python -m foundry review "$RUN"
+```
+
+有 Git 历史的项目另运行 `uv run --locked python -m foundry quality impact --base HEAD`。分支交付时用分支起点的提交 SHA 替换 HEAD。路径相对项目根，Python fnmatchcase 的 * 可跨目录。包含已提交差异、暂存、未暂存及未忽略的新文件。未映射路径触发全部能力复验。无 Git 时直接全量。impact 仅提供建议，检查共享依赖和被删除能力时还要对照旧清单。
+
+| 检查 | 通过条件 | 不能据此推断 |
+|---|---|---|
+| check | 能力 ID 唯一，三类场景独立，工具和用例双向对齐，规则字段齐全 | 约束合理或业务场景穷尽 |
+| impact | 成功输出 changed、unmapped、retest | 已经执行回归 |
+| scorer | 每项能力四类样本均按预期命中具体失败项 | Oracle 覆盖所有语义 |
+| verify | 重做 check 和 scorer，完整同序分母、模式、目标、评测资产、运行时、锁及内置业务摘要一致，逐题自动通过、文件摘要一致、交互与交付一致、按轨迹复评一致、逐轮工具合规 | 独立来源真实、环境完全等价或生产发布成功 |
+
+质量命令输出 JSON，退出 0 仅表明当前命令范围通过。非零时定位首个错误，修正后全量重跑。缺文件、旧运行无摘要、只跑 --case 或换版后复用旧记录均不能关闭验收。摘要用于发现文件变化，运行目录需另行保护，不能防止连同摘要一起被改写。
+
+### 建立业务质量契约
+
+把以下两份文件放在业务 evals/ 下，升级时随业务目录保留。完整实例在发行源码 examples/dispatch/evals/。禁止将评测依据、评分样本和开发提示放入模型业务上下文。
+
+- quality.json 顶层 schema 为 1，target 为 builtin 或 external。tools 是业务安装全集，selected 是预期选择，infrastructure 列允许的基础工具。三者填名称数组，无工具填 []。内置项目会执行可信 tools.py，要求业务注册全集与选择相等。
+- capabilities 为非空数组。每项填唯一 id、用户目标 goal、责任模块 owner、客观约束 invariant、应允许的反例 allowed、移除条件 retire、影响路径 paths 和业务工具 tools。normal、negative、variant 各指向 cases.json 中不同的 ID。额外场景用 extra 数组。用例和工具都需被覆盖。禁用工具仍保留能力与拒绝场景。验收者检查变体语义独立，特别检查越权、重复执行、撤销、恢复和跨轮条件变化。
+- probes.json 为数组。每条包含 capability、case、kind、逐轮 answers、脱敏 events、预期失败检查名数组 fail。每项能力至少覆盖 correct 和 equivalent（空 fail）、wrong 和 insufficient（非空 fail）。用独立事实构造，不能用评分器输出生成期望。Oracle 必须可离线、确定性重放，返回非空布尔字典。缺证据不能算成功。
+- 外部项目从发行目录使用 `uv run --locked python -m foundry --project /path/to/workspace eval --external-target --fixture`，其他质量命令同样在 quality 前加 --project。由 evals/target.py 在每轮通过 recorder.add("tool_policy", request_id, installed=..., registered=..., selected=..., bound=...) 记录一次真实业务工具集合。另记录每次主模型 model_input 的 tools（名称对象或 OpenAI function 格式）和调用 tool_request 的 tool。基础工具单独登记。已选须属于注册集，注册集须属于安装集，绑定和逐次模型业务集合须等于预期。调用可以是子集。辅助模型单独标记其他事件类型。动态选集按配置拆批。缺少内部观测保留未验，禁止用配置推造事件。
+
+### 真实验收与对照
+
+仅在获准环境使用真实模型。准备 context.json，包含 data、identity_scope、model_config、dependencies、budget 五个脱敏引用，指向可核实的数据版本、身份权限、模型参数、依赖版本和预算。外部系统另在依赖凭证中绑定实际部署版本与配置。禁止填凭据或只凭声明确认一致。先从真实用户入口核对稳定版本、用户可见状态、请求与模型记录。涉及写入时单独核查确认、幂等、回执、恢复和清理授权。
+
+```bash
+uv run --locked python -m foundry eval --context context.json
+RUN=.runs/替换为真实运行ID
+uv run --locked python -m foundry review "$RUN"
+uv run --locked python -m foundry review "$RUN" --record decision.json
+uv run --locked python -m foundry quality verify "$RUN" --mode live
+uv run --locked python -m foundry compare "$BASE" "$RUN" --require-review --require-process-review
+```
+
+外部目标在 eval 加 --external-target。逐题复核后每次登记一份 decision.json，包含 run、case、从 1 递增的 revision、reviewer、reason、evidence（本题尝试目录内相对文件名数组）以及 business、delivery、process、efficiency。每轴独立填 pass、fail、blocked 或 unverified。真实 verify 要求每题四轴均通过、证据有效且环境引用齐全。自动检查无法认证复核者身份或引用真实性，复核者必须查原件。独立角色不可用时明确记录，禁止代签。
+
+将 BASE 设为同条件独立基线运行目录再做 compare。保持完整分母，列出逐题变化、恢复、波动、时延、实际调用与可观测 Token，缺失保持未知。只有同条件、开放留出题及反例均有证据才能声称整体改善。任何越权、虚构、错用证据、漏交付却宣称成功均阻止业务通过。对照发现新增退化时回到首个偏差，保留失败批次。
+
+### 责任判断与归档
+
+1. 逐轮对照用户原问、模型当时可见信息、实际调用、服务端回执、最终展示和评分依据。分别查通过、失败、阻塞、恢复。最早丢失必要信息就修供给，合法请求遇上游故障就保留责任和恢复信息，真实交付正确但被误判就修评分并对同一轨迹复评。信息充分仍误判时记录模型责任，停止给 Harness 加特例。
+2. 每条 Harness 限制写明责任、客观依据、应拒绝与应放行场景、用户恢复路径及删除条件。服务端负责权限、事实、状态和副作用，保留模型合法路径选择和自主表达。禁止题号、关键词分流和固定答案补丁。核查重复约束、模块反向依赖和跨层泄漏。先补回归再逐条撤销限制。
+3. 收尾更新 SPEC 有效契约和 CHECKLIST 原 ID。每条记录目标、版本、环境、原问与变体、运行 ID 和尝试路径、自动分与复核、首个偏差、风险、责任人和下一步。状态区分通过、失败、受阻、未验。受影响的旧通过转待复验。归档已关闭活动到同一台账的历史索引，规模大时使用 archive/README.md。索引保留日期、范围、固定提交或原始运行位置、结论和重开条件。
+4. 保留原始失败和历次裁定，保护唯一副本，日志按授权保留，仓库只登记脱敏引用。归档不等于通过。交接报告列出已验范围、未验原因、重现命令和优先下一步。跨阶段接手从台账打开对应证据，不需重读全部历史。
+
 ## v0.2：从故障修复到真实能力进化
 
 - 最新智能体第一准则：真实能力边界、通用责任层、模型自主判断/表达和本层停止条件；不为金标追分打补丁。
@@ -24,7 +96,7 @@ uv run --locked python -m foundry doctor
 uv run --locked python -m foundry eval --fixture
 ```
 
-最后一条命令通过真实 Deep Agents 图、工具和 Skill 运行两道合成金标。模型由受控替身提供。终端输出本次运行目录，打开 run.json 和各 attempt 下的 trace.jsonl、delivery.json 可核对全过程。输入、判分与模型可见内容分开保存。
+最后一条命令通过真实 Deep Agents 图、工具和 Skill 运行改期、未发布、等价问法三道合成金标。模型由受控替身提供。按上文运行 quality verify，打开 run.json 和各 attempt 下的 trace.jsonl、delivery.json 核对全过程。
 
 要运行真实模型，在当前环境设置 FOUNDRY_MODEL、OPENAI_API_KEY，使用兼容服务时再设置 OPENAI_BASE_URL。执行 `uv run --locked python -m foundry chat` 可在同一进程内连续对话；执行 `uv run --locked python -m foundry eval` 使用同一个业务入口和独立 Oracle。
 

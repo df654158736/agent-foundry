@@ -1,5 +1,7 @@
 # Agent Foundry · Codex 入口
 
+接手先读发行 README.md 中的「智能体接手与验收手册」。生成的业务项目读 docs/quality.md。已接入 evals/quality.json 的项目按手册运行 quality check、impact、scorer、verify，保留失败、未验项和真实证据。没有 Git 历史时做全量回归。
+
 目标是帮助开发者快速、高效、高质量地交付一个新场景的业务智能体。以真实用户任务的结果、完成时间和返工判断设计价值。
 
 1. 读 `docs/constitution.md`。看到 `business/` 即处于单业务项目，读取本地 `SPEC.md` 和 `CHECKLIST.md` 找到已授权工作与上次停点。在发行源码目录开发新业务时先用 `python -m foundry init <新目录>` 初始化，然后在该目录工作。框架自身的源码和示例由发行维护者管理。

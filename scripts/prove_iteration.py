@@ -25,7 +25,7 @@ def demonstrate(destination):
         (attempt["case"], name) for attempt in attempts
         for name, passed in attempt.get("checks", {}).items() if not passed
     }
-    if statuses != {"shift": "fail", "missing": "pass"} or failed_checks != {
+    if statuses != {"shift": "fail", "missing": "pass", "paraphrase": "pass"} or failed_checks != {
         ("shift", "turn2.source_and_scope"), ("shift", "turn2.reported_window"),
     }:
         raise RuntimeError(f"原样例应仅在改期轮次违约：{statuses} {failed_checks}")

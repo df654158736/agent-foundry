@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "target": "builtin",
+  "tools": ["lookup_window"],
+  "selected": ["lookup_window"],
+  "infrastructure": ["ls", "read_file", "write_file", "edit_file", "glob", "grep"],
+  "capabilities": [{
+    "id": "window",
+    "goal": "核对指定站点及日期的已发布自提时间",
+    "owner": "business/tools.py",
+    "invariant": "回执的站点与日期必须符合本轮请求，未发布时不编造时间",
+    "allowed": "追问可沿用站点并更换日期，允许等价时间写法",
+    "retire": "仅当上游在同一授权范围内保证约束且反例通过时移除重复校验",
+    "paths": ["business/*", "evals/*"],
+    "tools": ["lookup_window"],
+    "normal": "shift",
+    "negative": "missing",
+    "variant": "paraphrase"
+  }]
+}
