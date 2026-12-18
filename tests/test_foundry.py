@@ -45,7 +45,7 @@ class ProjectTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertFalse(compare(before, after))
         data = json.loads((after / "run.json").read_text())
-        self.assertEqual([a["status"] for a in data["attempts"]], ["fail", "pass"])
+        self.assertEqual([a["status"] for a in data["attempts"]], ["fail", "pass", "pass"])
         original = (project / "evals/cases.json").read_text()
         (project / "evals/cases.json").write_text(original.replace("09:00", "08:00"))
         changed, _ = run(project, True, "shift")

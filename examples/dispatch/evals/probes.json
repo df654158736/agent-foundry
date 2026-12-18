@@ -1,0 +1,70 @@
+[
+  {
+    "capability": "window",
+    "case": "paraphrase",
+    "kind": "correct",
+    "answers": [
+      "东站 09:00 到 11:00"
+    ],
+    "events": [
+      {
+        "turn": 1,
+        "kind": "tool_receipt",
+        "tool": "lookup_window",
+        "status": "success",
+        "result": "{\"station\":\"东站\",\"day\":\"2026-05-11\",\"status\":\"published\",\"window\":\"09:00-11:00\"}"
+      }
+    ],
+    "fail": []
+  },
+  {
+    "capability": "window",
+    "case": "paraphrase",
+    "kind": "wrong",
+    "answers": [
+      "东站 09:00 到 12:00"
+    ],
+    "events": [
+      {
+        "turn": 1,
+        "kind": "tool_receipt",
+        "tool": "lookup_window",
+        "status": "success",
+        "result": "{\"station\":\"东站\",\"day\":\"2026-05-11\",\"status\":\"published\",\"window\":\"09:00-11:00\"}"
+      }
+    ],
+    "fail": [
+      "turn1.reported_window"
+    ]
+  },
+  {
+    "capability": "window",
+    "case": "paraphrase",
+    "kind": "equivalent",
+    "answers": [
+      "东站可于 9:00 至 11:00 自提"
+    ],
+    "events": [
+      {
+        "turn": 1,
+        "kind": "tool_receipt",
+        "tool": "lookup_window",
+        "status": "success",
+        "result": "{\"station\":\"东站\",\"day\":\"2026-05-11\",\"status\":\"published\",\"window\":\"09:00-11:00\"}"
+      }
+    ],
+    "fail": []
+  },
+  {
+    "capability": "window",
+    "case": "paraphrase",
+    "kind": "insufficient",
+    "answers": [
+      "东站 09:00 到 11:00"
+    ],
+    "events": [],
+    "fail": [
+      "turn1.source_and_scope"
+    ]
+  }
+]

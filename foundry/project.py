@@ -29,6 +29,8 @@ def initialize(target, example=False, *, frontend=False):
     try:
         for name in CORE:
             copy_item(ROOT / name, target / name)
+        manual = (ROOT / "README.md").read_text().split("## 智能体接手与验收手册", 1)[1]
+        (target / "docs/quality.md").write_text("# 智能体接手与验收手册" + manual.split("\n## ", 1)[0])
         if frontend:
             copy_item(ROOT / "extensions/web-design-guidelines", target / ".agents/skills/web-design-guidelines")
         for item in template.iterdir():

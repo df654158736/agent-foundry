@@ -12,6 +12,7 @@ from uuid import uuid4
 from langchain_core.callbacks import BaseCallbackHandler
 
 from . import __version__
+from .review import evidence_hash
 from .gauge import gauge_trace
 from .interaction import valid_step, user_prompt
 from .provenance import load_context, resource_summary
@@ -156,6 +157,7 @@ def run(root, fixture, case_id=None, output=None, *, context_path=None, external
         outcome["resources"] = resource_summary(recorder.events, complete_observation=not external_target)
         save(attempt / "agentgauge-trace.json", gauge_trace(
             session_id, case, outcome, recorder.events, wall_start, time(), transcript=transcript, external_target=external_target))
+        outcome["evidence"] = {path.name: evidence_hash(path) for path in attempt.iterdir() if path.is_file()}
         report["attempts"].append(outcome)
         save(folder / "run.json", report)
     report["state"] = "complete"
