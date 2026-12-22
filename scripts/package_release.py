@@ -15,7 +15,8 @@ def build(destination):
     name = f"agent-foundry-{__version__}"
     archive = destination / (name + ".zip")
     with ZipFile(archive.with_suffix(".tmp"), "w") as output:
-        for item in sorted((*CORE, "extensions", "templates", "examples", "scripts", "tests", "README.md")):
+        for item in sorted((*CORE, "extensions", "templates", "examples", "scripts", "tests",
+                            "README.md", "ENTRY.md", "gauge/README.md")):
             path = ROOT / item
             for file in sorted(path.rglob("*") if path.is_dir() else [path]):
                 if file == ROOT / "docs/quality-audit.md":

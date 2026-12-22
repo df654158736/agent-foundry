@@ -1,5 +1,9 @@
 # Agent Foundry · Codex 入口
 
+从 GitHub 接手框架时先读根目录 [ENTRY.md](ENTRY.md)，保留当前 Git 远端和未提交改动。业务项目按下方业务规则接续。框架私有清单在 `.runs/handoff/CHECKLIST.md`，接收前先核实是否存在。接手仅核对已接收快照，普通对话、保存、恢复和测试不发布 Dashboard。仅用户主动要求更新或明确交出时，按入口执行发布脚本。
+
+涉及同仓 AgentGauge 时读 `gauge/README.md`，先运行 `bash gauge/ci/guards.sh --resume` 核对最近回执，变更后再运行完整检查。交付文档改动时运行 `uv run --frozen python -m unittest discover -s tests -p test_documentation.py`，同时核对实际命令与适用范围。
+
 接手先读发行 README.md 中的「智能体接手与验收手册」。生成的业务项目读 docs/quality.md。已接入 evals/quality.json 的项目按手册运行 quality check、impact、scorer、verify，保留失败、未验项和真实证据。没有 Git 历史时做全量回归。
 
 目标是帮助开发者快速、高效、高质量地交付一个新场景的业务智能体。以真实用户任务的结果、完成时间和返工判断设计价值。
