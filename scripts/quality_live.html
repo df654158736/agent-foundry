@@ -1,0 +1,68 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实时校验 · Agent Foundry</title>
+<style>
+body{margin:0;color:#193145;font:15px/1.65 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:22px}
+header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #dde5eb;color:#086558}
+select,button{font:inherit;padding:5px 12px;color:inherit;background:white;border:1px solid #cdd9df;border-radius:5px;cursor:pointer;max-width:100%}
+header b{margin-right:auto}h1{font-size:24px;margin:22px 0 4px}h2{font-size:17px;margin:0;overflow-wrap:anywhere}
+section{padding:20px 0;border-top:1px solid #dde5eb}
+p,small{color:#546779}strong{color:#a8461c}.pass{color:#037060}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+dt{font-size:13px;color:#53687c}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+meter{width:100%;height:14px;accent-color:#078370}summary{cursor:pointer;color:#006f65}
+</style><main><header><b>Agent Foundry　/　实时校验</b><select aria-label="项目"></select><button>复查</button></header>
+<div id="result" aria-live="polite"></div></main>
+<script>
+const select=document.querySelector('select'), result=document.querySelector('#result'), refresh=document.querySelector('button');
+const labels={passed:'本地测试通过',failed:'校验未通过',missing:'尚无回执',disabled:'未登记',stale:'版本已变化，需复验',unfinished:'执行尚未结束或已中断',invalid:'回执异常',blocked:'复查受阻',unverified:'基线未冻结'};
+const fields={source:'源码',additional:'附加输入',baseline:'测试基线',during_run:'运行中输入变化',python:'解释器',impact:'影响范围',plan:'执行计划'};
+let ticket=0;
+function add(parent,name,value){const e=document.createElement(name);e.textContent=value??'';parent.append(e);return e}
+function render(data){
+ result.replaceChildren();
+ const main=add(result,'h1',labels[data.state]||'未判定');
+ main.className=data.state==='passed'?'pass':'';
+ add(result,'p',data.projectName+' · '+new Date().toLocaleTimeString()+' 复查 · 仅含本地测试，业务验收另计');
+ for(const r of data.scopes||[data]){
+  const s=add(result,'section'), row=add(s,'div');row.className='row';
+  add(row,'h2',r.scope||'项目');
+  add(row,'strong',labels[r.state]||'未判定').className=r.state==='passed'?'pass':'';
+  if(r.changed?.length)add(s,'p','变更项 · '+r.changed.map(x=>fields[x]||x).join('、'));
+  const dl=add(s,'dl');
+  const count=r.expected==null?'待复验':r.recorded+' / '+r.expected;
+  for(const [key,value] of [['已记录 / 应测',count],['上次执行耗时',r.seconds==null?'未记录':r.seconds+' 秒'],['触发来源',r.reason||'未知'],['历史运行',r.history_count??'未知'],['上次源码摘要',r.version?.slice(0,10)||'未知']]){
+   const g=add(dl,'div');add(g,'dt',key);add(g,'dd',value);
+  }
+  if(r.expected>0){const bar=add(s,'meter');bar.max=r.expected;bar.value=r.recorded;bar.setAttribute('aria-label','记录数量占应测比例')}
+  const c=r.comparison;
+  if(c)add(s,'p',(c.same_inputs?'与前次登记输入相同，核对复跑原因':'与前次登记输入不同')+' · 前次耗时 '+c.seconds+' 秒 · 前次退出码 '+c.exit);
+  else add(s,'small','无可核对的前次记录');
+  if(r.started)add(s,'p','上次启动 · '+new Date(r.started*1000).toLocaleString());
+  const gaps=Object.entries(r.counts||{}).filter(([k,v])=>v>0);
+  if(gaps.length){const d=add(s,'details');add(d,'summary','校验缺口 · '+gaps.length+' 类');for(const [k,v] of gaps)add(d,'p',k+' · '+v)}
+ }
+}
+async function read(url){const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error();return r.json()}
+async function load(){
+ const t=++ticket, selected=select.value;
+ result.textContent='正在核对项目回执…';
+ try{
+  const data=await read(selected||'/status');
+  if(t!==ticket)return;
+  if(selected&&data.projectName!==select.selectedOptions[0].textContent)throw Error();
+  render(data);
+ }catch{if(t===ticket)result.textContent='当前项目复查失败，暂时无法判定。'}
+}
+select.onchange=refresh.onclick=load;
+(async()=>{
+ try{
+ const names=await read('/projects');
+ names.forEach((name,i)=>select.add(new Option(name,'/projects/'+i)));
+ select.hidden=!names.length;
+ await load();
+ }catch{result.textContent='项目清单不可用'}
+})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+</script></html>

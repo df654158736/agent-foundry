@@ -1,4 +1,6 @@
 """Optional evaluation-side user responses, never visible as evaluation code to the agent."""
+import json
+
 from .project import extension
 
 
@@ -6,6 +8,22 @@ def valid_step(step):
     return (isinstance(step, str) and bool(step.strip())) or (
         isinstance(step, dict) and set(step) == {"respond"}
         and isinstance(step["respond"], str) and bool(step["respond"].strip()))
+
+
+def cases(root):
+    items = json.loads((root / "evals/cases.json").read_text())
+    if not isinstance(items, list) or not items:
+        raise ValueError("场景集为空，请先补充 evals/cases.json")
+    seen = set()
+    for case in items:
+        if not isinstance(case, dict) or not isinstance(case.get("id"), str) or not case["id"].strip():
+            raise ValueError("用例缺少 id")
+        if case["id"] in seen:
+            raise ValueError("用例 id 重复")
+        seen.add(case["id"])
+        if not isinstance(case.get("turns"), list) or not case["turns"] or not all(valid_step(turn) for turn in case["turns"]) or not isinstance(case["turns"][0], str):
+            raise ValueError("每个用例需要非空 turns")
+    return items
 
 
 def user_prompt(root, step, transcript):

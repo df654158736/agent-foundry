@@ -51,6 +51,53 @@ class IterationContracts(unittest.TestCase):
         with self.assertRaises(ValueError):
             cases(root)
 
+    def test_managed_target_cleans_up_even_when_it_suppresses_failure(self):
+        root = self.root / "managed"
+        (root / "evals").mkdir(parents=True)
+        (root / "evals/cases.json").write_text('[{"id":"ask","turns":["one","two"]}]')
+        (root / "evals/oracle.py").write_text("def assess(*args): return {'ok': True}")
+        (root / "evals/target.py").write_text(
+            "from contextlib import contextmanager\n"
+            "class Target:\n"
+            "    def ask(self, prompt):\n"
+            "        if prompt == 'two': raise RuntimeError()\n"
+            "        return 'first'\n"
+            "@contextmanager\n"
+            "def make_session(root, fixture, recorder):\n"
+            "    try: yield Target()\n"
+            "    except RuntimeError: pass\n"
+            "    finally: (root / 'closed').touch()\n")
+        folder, ok = run(root, True, external_target=True)
+        self.assertFalse(ok)
+        self.assertTrue((root / "closed").is_file())
+        self.assertEqual(json.loads((folder / "run.json").read_text())["attempts"][0]["status"], "error")
+
+    def test_external_target_same_size_rewrite(self):
+        import os
+        import py_compile
+        from hashlib import sha256
+        from foundry.gauge_history import replay
+
+        root = self.root / "external"
+        suite = root / "evals"
+        suite.mkdir(parents=True)
+        (suite / "cases.json").write_text(json.dumps([{"id": "route", "turns": ["Request"]}]))
+        (suite / "oracle.py").write_text(
+            "def assess(case, answers, events): return {'current': answers == ['new']}\n")
+        target = suite / "target.py"
+        source = ("class Target:\n    def ask(self, prompt): return 'old'\n"
+                  "def make_session(root, fixture, recorder): return Target()\n")
+        target.write_text(source)
+        timestamp = target.stat().st_mtime
+        py_compile.compile(str(target), invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+        target.write_text(source.replace("old", "new"))
+        os.utime(target, (timestamp, timestamp))
+        folder, ok = run(root, True, external_target=True)
+        self.assertTrue(ok, complete_run(folder)["attempts"])
+        result = replay(folder.parent, folder.name, self.root / "history")
+        self.assertEqual(result["adapter_digest"], sha256(target.read_bytes()).hexdigest())
+        self.assertIsNone(result["target_version"])
+
     def test_standalone_external_target_no_fake_usage(self):
         root = self.root / "external"
         (root / "evals").mkdir(parents=True)

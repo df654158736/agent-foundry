@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Foundry · 验收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui,sans-serif;color:#182636;background:#f7f9fb}
+header{background:#14272d;color:white}header div,main{max-width:1080px;margin:auto;padding:16px 5%}
+header div,.row,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header strong{font-size:19px}header small{margin-left:auto;color:#b5d3d3}main{padding-top:32px}
+h1{font-size:24px;margin:0}small,.muted{font-size:13px;color:#536878}
+a{color:#00695e;text-underline-offset:3px}nav{border-bottom:1px solid #d3dde2;margin:24px 0 8px;gap:22px}
+button{cursor:pointer;font:inherit;color:#4a5b66;border:0;background:none;padding:12px 0;border-bottom:3px solid transparent}
+button[aria-pressed=true]{color:#00695e;border-color:#007f72;font-weight:600}
+.row a{margin-left:auto}section{padding:18px 0;border-bottom:1px solid #d3dde2;overflow-wrap:anywhere}
+.bad{color:#ae342b}.ok{color:#007663}b{font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0}
+.stats strong{font-size:19px;display:block;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;color:#37606d;padding:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+@media(max-width:540px){nav,.row{gap:10px}.stats{gap:6px}.stats strong{font-size:15px}h1{font-size:20px}nav{justify-content:space-between}header small{display:none}}
+</style>
+<header><div><strong>Agent Foundry</strong><span id="release"></span><small>只读 · 质量验收</small></div></header>
+<main><div class="row"><h1 id="name">验收复查</h1><b id="result" role="status">正在核对回执…</b><a href="/">重新复查</a></div>
+<div id="stamp" class="muted"></div><nav aria-label="验收视图"></nav><div id="body"></div></main>
+<script>
+const el=id=>document.getElementById(id), body=el('body')
+function add(parent,tag,text='',cls=''){
+ const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n
+}
+const names={passed:'本地通过',failed:'检查失败',stale:'待复验',disabled:'未启用',invalid:'证据无效',blocked:'受阻',missing:'漏跑',unfinished:'尚未结束',unverified:'未核验'}
+function render(d){
+ el('release').textContent=d.release
+ el('name').textContent=d.projectName
+ el('result').textContent=names[d.state]||'未知'
+ el('result').className=d.state==='passed'?'ok':'bad'
+ el('stamp').textContent='复查时间 '+new Date().toLocaleString('zh-CN')
+ const nav=document.querySelector('nav')
+ function tab(label,draw){
+  const b=add(nav,'button',label)
+  b.onclick=()=>{for(const x of nav.children)x.setAttribute('aria-pressed',String(x===b));body.replaceChildren();draw()}
+ }
+ tab('测试范围',()=>{
+  if(d.error)add(body,'p',d.error,'bad')
+  for(const [i,r] of (d.scopes||[d]).entries()){
+   const s=add(body,'section'),row=add(s,'div','','row')
+   add(row,'b',names[r.state]||'未知',r.state==='passed'?'ok':'bad')
+   add(row,'b',r.scope||'项目')
+   if(r.evidence && r.recorded!=null){const link=add(row,'a','原始回执 ↗');link.href='/report/'+i;link.target='_blank';link.rel='noopener'}
+   const g=add(s,'div','','stats')
+   for(const [label,value] of [['实跑 / 应跑',r.expected==null?'未确认':r.recorded+' / '+r.expected],['耗时',r.seconds==null?'未记录':r.seconds+' 秒'],['触发来源',r.reason||'未记录']]){
+    const x=add(g,'div');add(x,'small',label);add(x,'strong',value)
+   }
+   if(r.started)add(s,'div','执行时间 '+new Date(r.started*1000).toLocaleString('zh-CN')+' · 源码 '+r.version?.slice(0,12),'muted')
+   for(const [key,node] of Object.entries(r.first||{}))add(s,'div',(key==='failed'?'首个失败':key)+' · '+node,'bad')
+   if(r.error||r.changed)add(s,'div',r.error||r.changed.join(' / '),'bad')
+   const details=add(s,'details');add(details,'summary','版本、证据位置与判定明细');add(details,'pre',JSON.stringify(r,null,2))
+  }
+  const raw=add(body,'a','完整复查记录 ↗');raw.href='/status';raw.target='_blank'
+ })
+ if(d.tasks)tab('待办 '+d.tasks.length,()=>{for(const [title,ids,goal] of d.tasks){
+  const s=add(body,'section');add(s,'b',title+' · '+ids);add(s,'div',goal)
+ }})
+ if(d.gaps)tab('缺断言 '+d.gaps.length,()=>{for(const r of d.gaps){
+  const s=add(body,'section');add(s,'b',r['行为']+' · '+r['用户目标与验收结果']);add(s,'div','反例 · '+r['禁止']+'　合法变体 · '+r['合法变体'],'muted')
+ }})
+ nav.firstChild.click()
+}
+fetch('/status').then(r=>r.json()).then(render).catch(()=>{el('result').textContent='复查失败，请检查服务';el('result').className='bad'})
+</script></html>

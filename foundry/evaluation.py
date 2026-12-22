@@ -1,4 +1,5 @@
 """Append-only attempts over the same Session used for chat."""
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -14,10 +15,11 @@ from langchain_core.callbacks import BaseCallbackHandler
 from . import __version__
 from .review import evidence_hash
 from .gauge import gauge_trace
-from .interaction import valid_step, user_prompt
+from .interaction import cases, user_prompt
 from .provenance import load_context, resource_summary
 from .privacy import scrub
-from .project import digest_files, extension
+from .project import digest_files, extension, local_business_digest
+from .quality import assess_evidence
 from .runtime import Session, live_model
 from .review import accepted, latest, summary
 
@@ -74,22 +76,6 @@ class Recorder(BaseCallbackHandler):
         self.add("tool_error", run_id, error_type=type(error).__name__)
 
 
-def cases(root):
-    items = json.loads((root / "evals/cases.json").read_text())
-    if not isinstance(items, list) or not items:
-        raise ValueError("场景集为空，请先补充 evals/cases.json")
-    seen = set()
-    for case in items:
-        if not isinstance(case, dict) or not isinstance(case.get("id"), str) or not case["id"].strip():
-            raise ValueError("用例缺少 id")
-        if case["id"] in seen:
-            raise ValueError("用例 id 重复")
-        seen.add(case["id"])
-        if not isinstance(case.get("turns"), list) or not case["turns"] or not all(valid_step(turn) for turn in case["turns"]) or not isinstance(case["turns"][0], str):
-            raise ValueError("每个用例需要非空 turns")
-    return items
-
-
 def run(root, fixture, case_id=None, output=None, *, context_path=None, external_target=False):
     items = cases(root)
     context = load_context(context_path)
@@ -97,16 +83,19 @@ def run(root, fixture, case_id=None, output=None, *, context_path=None, external
         items = [case for case in items if case["id"] == case_id]
         if not items:
             raise ValueError(f"用例不存在 {case_id}")
+    adapter = (root / "evals/target.py").read_bytes() if external_target else None
     folder = (output or root / ".runs") / uuid4().hex
     folder.mkdir(parents=True, mode=0o700)
     report = {
         "schema": 1, "run": folder.name, "kit_version": __version__, "python": platform.python_version(),
         "mode": "fixture" if fixture else "live",
         "target": "external" if external_target else "builtin",
+        "adapter_digest": hashlib.sha256(adapter).hexdigest() if adapter is not None else None,
         "declared_context": context,
         "model": None if external_target else ("scripted" if fixture else os.getenv("FOUNDRY_MODEL")),
         "endpoint_hash": None if fixture or external_target else hashlib.sha256(os.getenv("OPENAI_BASE_URL", "default").encode()).hexdigest(),
         "business_digest": None if external_target else digest_files(root, (root / "business").rglob("*")),
+        "local_business_digest": local_business_digest(root) if external_target else None,
         "eval_digest": digest_files(root, (root / "evals").rglob("*")),
         "runtime_digest": digest_files(Path(__file__).parent, Path(__file__).parent.glob("*.py")),
         "lock_digest": hashlib.sha256((Path(__file__).resolve().parents[1] / "uv.lock").read_bytes()).hexdigest(),
@@ -125,28 +114,29 @@ def run(root, fixture, case_id=None, output=None, *, context_path=None, external
         session_id = f"{folder.name}-{number}"
         started = monotonic()
         try:
-            if external_target:
-                # Explicit opt-in to developer-owned, trusted executable adapter.
-                session = extension(root / "evals/target.py").make_session(root, fixture, recorder)
-            else:
-                model = extension(root / "evals/simulation.py").make_model() if fixture else live_model()
-                session = Session(root, model, [recorder])
-                session_id = session.config["configurable"]["thread_id"]
-            for recorder.turn, step in enumerate(case["turns"], 1):
-                prompt = user_prompt(root, step, transcript)
-                transcript.append({"prompt": prompt})
-                save(attempt / "interaction.json", transcript)
-                recorder.add("user_turn", session_id, prompt=prompt)
-                answer = session.ask(prompt)
-                if not isinstance(answer, str) or not answer.strip():
-                    raise ValueError("Target 未返回实际用户可见正文")
-                transcript[-1]["answer"] = answer
-                answers.append(answer)
-                save(attempt / "interaction.json", transcript)
-                save(attempt / "delivery.json", answers)
-            checks = extension(root / "evals/oracle.py").assess(case, answers, recorder.events)
-            if not isinstance(checks, dict) or not checks or any(type(v) is not bool for v in checks.values()):
-                raise ValueError("Oracle 需要返回非空的布尔检查项字典")
+            with ExitStack() as stack:
+                if external_target:
+                    target = extension(root / "evals/target.py", source=adapter).make_session(root, fixture, recorder)
+                    session = target if hasattr(target, "ask") else stack.enter_context(target)
+                else:
+                    model = extension(root / "evals/simulation.py").make_model() if fixture else live_model()
+                    session = Session(root, model, [recorder])
+                    session_id = session.config["configurable"]["thread_id"]
+                for recorder.turn, step in enumerate(case["turns"], 1):
+                    prompt = user_prompt(root, step, transcript)
+                    transcript.append({"prompt": prompt})
+                    save(attempt / "interaction.json", transcript)
+                    recorder.add("user_turn", session_id, prompt=prompt)
+                    answer = session.ask(prompt)
+                    if not isinstance(answer, str) or not answer.strip():
+                        raise ValueError("Target 未返回实际用户可见正文")
+                    transcript[-1]["answer"] = answer
+                    answers.append(answer)
+                    save(attempt / "interaction.json", transcript)
+                    save(attempt / "delivery.json", answers)
+            if len(answers) != len(case["turns"]):
+                raise ValueError("Target 未完成全部轮次")
+            checks = assess_evidence(extension(root / "evals/oracle.py").assess, case, answers, recorder.events)
             outcome.update(checks=checks, status="pass" if all(checks.values()) else "fail")
         except Exception as exc:
             frame = traceback.extract_tb(exc.__traceback__)[-1]
