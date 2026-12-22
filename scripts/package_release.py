@@ -18,6 +18,8 @@ def build(destination):
         for item in sorted((*CORE, "extensions", "templates", "examples", "scripts", "tests", "README.md")):
             path = ROOT / item
             for file in sorted(path.rglob("*") if path.is_dir() else [path]):
+                if file == ROOT / "docs/quality-audit.md":
+                    continue
                 if not file.is_file() or file.is_symlink() or any(
                     part in {"__pycache__", ".runs", ".venv", ".git", ".env"} for part in file.relative_to(ROOT).parts
                 ) or file.suffix == ".pyc":

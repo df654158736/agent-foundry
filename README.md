@@ -1,10 +1,14 @@
-# Agent Foundry · 智能体工坊 v0.2.0
+# Agent Foundry · 智能体工坊 v0.3.0rc1
 
 给 Codex 一个业务目标，在一个独立项目内把原问做成可运行的智能体，再沿真实证据迭代；也可在已有智能体上接入评测而不重建 Harness。开发者维护业务工具、系统提示词和运行时 Skill；框架随包提供运行时、金标驱动、开发 Skill、两个只读 reviewer 和接续入口。
 
 ## 智能体接手与验收手册
 
 ### 接手后先判断项目
+
+可信项目开工、恢复及交付时先运行 `python -m foundry quality resume`，查看本地测试实跑范围、首个差异和证据。未启用时继续下列流程，启用方法见项目根目录下的 `docs/adopt.md`。
+
+在同一项目和登记环境下执行 `quality verify` 时，命令会自动复查已登记范围的最新 pytest 回执。输出中的 `pytest` 给出范围、证据和状态，只有该范围通过且原有评测检查通过才返回成功。未登记项目沿用原流程。其他环境或范围的回执需分别核对。
 
 1. 读取 AGENTS.md 和 docs/constitution.md，核对当前目录、Git 分支、未提交改动及授权。发行源码有 templates/，从这里执行 init。已有 business/ 的项目直接在原项目工作。外部系统按 docs/adopt.md 在独立评测目录适配，禁止覆盖原项目。
 2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。CHECKLIST.md 是唯一活动台账。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
@@ -51,6 +55,8 @@ uv run --locked python -m foundry review "$RUN"
 - 外部项目从发行目录使用 `uv run --locked python -m foundry --project /path/to/workspace eval --external-target --fixture`，其他质量命令同样在 quality 前加 --project。由 evals/target.py 在每轮通过 recorder.add("tool_policy", request_id, installed=..., registered=..., selected=..., bound=...) 记录一次真实业务工具集合。另记录每次主模型 model_input 的 tools（名称对象或 OpenAI function 格式）和调用 tool_request 的 tool。基础工具单独登记。已选须属于注册集，注册集须属于安装集，绑定和逐次模型业务集合须等于预期。调用可以是子集。辅助模型单独标记其他事件类型。动态选集按配置拆批。缺少内部观测保留未验，禁止用配置推造事件。
 
 ### 真实验收与对照
+
+评分器按只读输入使用用例、回答和事件。评分样本、运行和复验分别给它独立的 JSON 副本，返回时若改写输入则拒绝该判定。需要排序或归一化时请在评分器内新建局部变量。评分异常保留原始交付和轨迹。此检查只防意外改写，项目 Python 代码仍需可信。
 
 仅在获准环境使用真实模型。准备 context.json，包含 data、identity_scope、model_config、dependencies、budget 五个脱敏引用，指向可核实的数据版本、身份权限、模型参数、依赖版本和预算。外部系统另在依赖凭证中绑定实际部署版本与配置。禁止填凭据或只凭声明确认一致。先从真实用户入口核对稳定版本、用户可见状态、请求与模型记录。涉及写入时单独核查确认、幂等、回执、恢复和清理授权。
 

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Foundry · 质量中心</title>
+<body>
+<style>
+body:has(#hub:not([hidden])){margin:0;background:#fff;font:14px/1.6 system-ui,sans-serif;color:#203343}
+body:has(#hub)>aside,body:has(#hub .work:not([hidden]))>main{display:none}
+html{scrollbar-gutter:stable}
+#hub .evidence{display:grid;grid-template-columns:1fr 1fr;gap:30px;border-bottom:1px solid var(--line);padding-bottom:14px}
+#hub .evidence p{margin:5px 0}
+#hub .evidence h2{margin:14px 0 8px}
+#hub .evidence a{display:inline-flex;gap:6px;align-items:center;margin-top:6px}
+#hub .compare{display:grid;align-items:center;grid-template-columns:56px 1fr 60px;gap:10px;margin:8px 0}
+#hub .compare i{background:#edf1f4;height:8px}
+#hub .compare strong{font-size:14px;white-space:nowrap;text-align:right;line-height:1.5}
+#hub .compare b{display:block;height:100%;background:#087761}
+#hub .compare:first-of-type b{background:#8498ad}
+#hub .rail{z-index:2}
+#hub{--ink:#086956;--line:#dfe7eb;--gray:#596d78;overflow-wrap:anywhere}
+#hub *{box-sizing:border-box}
+#hub a,#hub button{font:inherit;color:var(--ink);cursor:pointer;background:none;border:0;padding:0;text-decoration:none}
+#hub :is(a,button):hover{text-decoration:underline}
+#hub .rail{position:fixed;inset:0 auto 0 0;width:210px;background:#f5f8f9;padding:24px 14px;border-right:1px solid var(--line);overflow:auto}
+#hub .brand{display:flex;align-items:center;gap:10px;font-size:17px;margin:0 6px 32px}
+#hub svg{width:18px;height:18px;flex:none}
+#hub .brand svg{background:#087761;color:white;padding:5px;border-radius:6px;width:31px;height:31px}
+#hub .rail a{display:flex;align-items:center;gap:10px;padding:10px;color:#344957;border-radius:5px}
+#hub .rail .active{background:#dcefe9;color:var(--ink);font-weight:650}
+#hub small{font-size:13px;color:var(--gray)}
+#hub .rail small{display:block;margin:28px 10px 6px}
+#hub .work{margin-left:210px;max-width:1400px;padding:0 4% 48px}
+#hub .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#hub .top{min-height:64px;padding:10px 0;border-bottom:1px solid var(--line)}
+#hub h1{font-size:24px;margin:22px 0 14px}
+#hub h2{font-size:17px;margin:20px 0 12px}
+#hub .focus{border-left:3px solid #ca7422;background:#fff7eb;padding:15px 18px;color:#784115}
+#hub .focus b{font-size:16px}
+#hub .focus div{margin-top:5px}
+#hub .counts{display:flex;gap:24px;flex-wrap:wrap;margin:20px 0 12px}
+#hub .counts button{color:var(--gray);display:flex;align-items:baseline;gap:8px}
+#hub .counts strong{font-size:24px;color:var(--tone)}
+#hub .track{display:flex;height:6px;gap:2px;margin-bottom:22px}
+#hub select{font:inherit;color:inherit;border:1px solid #ccd9de;padding:6px 10px;background:white;border-radius:5px;max-width:100%}
+#hub details{border-bottom:1px solid var(--line)}
+#hub summary{display:grid;grid-template-columns:42px 2fr 1.3fr 1fr 82px 14px;gap:10px;align-items:center;cursor:pointer;padding:15px 9px;list-style:none}
+#hub summary::-webkit-details-marker{display:none}
+#hub summary:hover,#hub details[open]{background:#f7fafb}
+#hub summary:after{content:'›';font-size:20px;line-height:1}
+#hub details[open] summary:after{transform:rotate(90deg)}
+#hub .state{font-weight:600;color:var(--tone)}
+#hub .info{padding:0 18px 16px 61px}
+#hub .info small{display:block;margin-bottom:5px}
+#hub .list{border-top:1px solid var(--line);margin-top:8px}
+#hub .filters{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:800px){
+ #hub .rail{position:static;display:flex;align-items:center;flex-wrap:wrap;width:auto;padding:10px;gap:3px}
+ #hub .rail small{display:block;width:100%;margin:2px 6px}
+ #hub .evidence{grid-template-columns:1fr;gap:0}
+ #hub .brand{margin-bottom:0}
+ #hub .brand{width:100%;margin:0 5px 6px}
+ #hub .rail a{padding:6px;font-size:13px;gap:5px;min-width:30%}
+ #hub .work{margin:0;padding:0 15px 30px}
+ #hub .counts{gap:8px 16px}
+ #hub summary{grid-template-columns:30px 1fr auto 10px;gap:6px;padding:12px 0}
+ #hub summary small:nth-child(3){grid-area:2/2}
+ #hub summary small:nth-child(4){grid-area:2/3}
+ #hub .info{padding:0 12px 14px}
+}
+#hub .brief h1{margin:14px 0 2px;font-size:22px}
+#hub .brief p{margin:4px 0 8px}
+#hub .brief h2{margin:14px 0 7px;font-size:16px}
+#hub .brief .decision{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;border-bottom:1px solid var(--line);padding:0 0 12px}
+#hub .brief .risk{color:#994417}
+#hub .brief .plan{border-left:1px solid var(--line);padding-left:22px}
+#hub .brief .actions{display:flex;gap:16px;flex-wrap:wrap}
+#hub .brief button{display:inline-flex;align-items:center;gap:6px}
+#hub .brief .note{background:#f4f7f9;padding:9px 12px;margin:6px 0 10px}
+#hub .brief textarea{width:100%;height:120px;font:inherit;color:inherit;border:1px solid var(--line)}
+#hub .brief .action{background:#076956;color:white;padding:5px 12px;border-radius:4px}
+#hub .brief .link{font-weight:600}
+#hub .brief .urgent{border-left:3px solid #b55327;padding:7px 12px;background:#fff5e9}
+@media(max-width:980px){
+ #hub .brief .decision{grid-template-columns:1fr;gap:6px}
+ #hub .brief .plan{border:0;padding:0}
+}
+</style>
+<div id="hub" hidden>
+ <div class="rail"></div>
+ <div class="work">
+  <div class="bar top"><small>工程质量中心　/　交付总览</small><div class="filters"><select aria-label="项目"></select><button id="reloadTasks">重新载入</button></div></div>
+  <div id="board" aria-live="polite"></div>
+ </div>
+</div>
+<script>
+(()=>{
+ const root=document.querySelector('#hub'), rail=root.querySelector('.rail')
+ const board=root.querySelector('#board'), project=root.querySelector('select')
+ const embedded=typeof view==='function' && typeof icon==='function'
+ const glyph=name=>embedded?icon(name):''
+ const colors=new Map(Object.entries({'阻塞':'#ae382d','待裁定':'#964e09','待验收':'#965509','进行中':'#2463ab','待前置':'#70509a','待开展':'#586a76','已暂停':'#586a76','未标注':'#586a76','已验收':'#08735d'}))
+ const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+ let rows=[], filter='', ticket=0, readAt=''
+ function parse(tasks, projectName){
+   const seen=new Set()
+   return tasks.map(([meta,refs,goal])=>{
+     const parts=meta.split(' · ').map(s=>s.trim())
+     if(parts.length===1 && /^\d+ .+/.test(meta)){
+       const split=meta.indexOf(' ')
+       parts.splice(0,1,meta.slice(0,split),projectName||'本地项目','未标注',meta.slice(split+1),goal)
+     }
+     const [id,scope,state,owner,title]=parts
+     if(parts.length!==5 || parts.some(s=>!s) || !colors.has(state) || !refs || !goal || seen.has(id)) throw Error('清单存在缺项、未知状态或重复编号')
+     seen.add(id)
+     return {id,scope,state,owner,title,refs,goal}
+   })
+ }
+ let receipt=null
+ function quality(data){
+   const scopes=data?.scopes??[]
+   if(!Array.isArray(scopes)||!scopes.length)return '缺少可核对的测试记录'
+   const stale=scopes.filter(s=>s.state==='stale').length
+   if(stale)return stale+' / '+scopes.length+' 份记录已过期'
+   if(data.state==='failed'||scopes.some(s=>s.state==='failed'))return '存在测试失败'
+   if(data.state==='passed'&&scopes.every(s=>s.state==='passed'))return '已登记的本地测试通过，业务仍需验收'
+   return '测试记录不完整'
+ }
+ function brief(open){
+   const current=project.value
+   const risk=open.find(r=>r.state==='阻塞')
+   const pending=rows.filter(r=>r.state==='待裁定' && (r.scope===current||embedded && current==='Foundry'))
+   const check=embedded && (current==='Foundry'||current==='问数')
+   const outdated=current!=='Foundry' && check && (receipt.state!=='passed'||receipt.scopes?.some(s=>s.state!=='passed')||!receipt.scopes?.length)
+   const task=risk||open.find(r=>r.state==='进行中')||open.find(r=>r.state==='待开展')
+   const reason=risk?'先解除阻塞':outdated?'先核实当前版本，旧结果无法证明本版质量':task?.state==='进行中'?'按清单顺序继续在做的事项':task?'按清单顺序启动待办':'核对独立验收结论'
+   const name=risk?task.title:outdated?'复核问数当前版本':task?.title
+   const action=!risk && outdated?'问数研发核对源码变化和受影响的测试，列出已通过、失败和未验范围。只复查本地记录，不重发业务请求。':task?.goal
+   const owner=!risk && outdated?'问数研发':task?.owner
+   const instruction=['项目 '+current+(!outdated && task?' 第 '+task.id+' 组 '+task.refs:'')+'。先核对最新清单和版本，状态改变时重新判断优先级。',name,action,
+     '停止条件：交付逐项证据或明确缺少的前置条件。保留原失败和未验范围，更新同一清单并核对总览与详情。'].join('\n')
+   return `<section class="brief">
+     <div class="bar"><h1>${safe(current)} · ${open.length?'暂缓放行':'核对最终验收'}</h1><small>快照 · ${readAt}</small></div>
+     ${embedded && current==='Foundry'?'<p>发布判断以最近一次核验记录为准。</p>':''}
+     <div class="decision"><div>
+       <h2>进展与风险</h2>
+       <p><b>${open.length} 组</b>尚未验收，其中 ${open.filter(r=>r.state==='待验收').length} 组已提交验收。</p>
+       ${check?`<p class="urgent">${safe(receipt.projectName||'复查')} · ${safe(quality(receipt))}　<a href="#7">核对记录</a></p>`:''}
+       ${pending.map(r=>`<p><b>${safe(r.scope)}待裁定</b>　${safe(r.title)}　<button data-jump="${safe(r.id)}">查看待办 →</button></p>`).join('')}
+       ${pending.length?'<small>请责任人先列出逐项差异、备选方案和影响，再提交决定。</small>':''}
+     </div><div class="plan">
+       <h2>建议下一步 · ${safe(name||reason)}</h2>
+       ${name?`<small>${safe(reason)}　·　${safe(owner)}</small><p>${safe(action)}</p>
+       <div class="actions"><button class="action" id="start">${glyph('list-checks')} 获取开工说明</button>
+       ${!risk&&outdated?'<a href="#7">复查范围 →</a>':`<button data-jump="${safe(task.id)}">定位清单 →</button>`}</div>
+       <textarea aria-label="开工说明" hidden readonly>${safe(instruction)}</textarea>`:'<p>当前没有可直接开工的事项。</p>'}
+     </div></div>
+     ${embedded?`<p class="note"><b>历史依据</b>　<a href="#4">版本对比</a>　<a href="#5">成本依据</a></p>`:''}
+   </section>`
+ }
+ function render(){
+   const group=rows.filter(r=>r.scope===project.value)
+   const open=group.filter(r=>r.state!=='已验收')
+   const counts=[...colors].map(([state,color])=>({state,color,n:group.filter(r=>r.state===state).length})).filter(c=>c.n)
+   const visible=group.filter(r=>!filter||r.state===filter)
+   board.innerHTML=brief(open)+`
+    <div class="counts">${counts.map(c=>`<button style="--tone:${c.color}" data-state="${c.state}"><strong>${c.n}</strong>${c.state}</button>`).join('')}</div>
+    <div class="track">${counts.map(c=>`<span style="background:${c.color};flex:${c.n}"></span>`).join('')}</div>
+    <div class="bar"><h2>研发清单 <small>　已验收 ${group.length-open.length} / ${group.length} 组</small></h2>
+    <select aria-label="状态"><option value="">全部状态</option>${counts.map(c=>`<option ${filter===c.state?'selected':''}>${c.state}</option>`).join('')}</select></div>
+    <div class="list">${visible.map(r=>`<details><summary><small>#${safe(r.id)}</small><b>${safe(r.title)}</b><small>${safe(r.owner)}</small><small>${safe(r.refs)}</small><span class="state" style="--tone:${colors.get(r.state)}">${r.state}</span></summary>
+      <div class="info"><small>关闭条件</small>${safe(r.goal)}</div></details>`).join('')}</div>
+    <p><small>CHECKLIST.md　·　${readAt}　·　工作组按项目统计，专项验收另计</small></p>`
+   const start=board.querySelector('#start')
+   if(start){
+     start.onclick=()=>{
+       const note=board.querySelector('textarea')
+       note.hidden=false
+       note.select()
+     }
+   }
+   board.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
+     const item=rows.find(r=>r.id===b.dataset.jump)
+     project.value=item.scope
+     filter=item.state
+     render()
+     const target=[...board.querySelectorAll('details')].find(d=>d.querySelector('small').textContent==='#'+item.id)
+     if(target){target.open=true;target.scrollIntoView({block:'center'})}
+   })
+   board.querySelector('select').onchange=e=>{filter=e.target.value;render()}
+   board.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.state?'':b.dataset.state;render()})
+ }
+ async function refresh(restore=false){
+   const opened=restore===true?[...board.querySelectorAll('details[open] summary small:first-child')].map(e=>e.textContent):[]
+   const current=++ticket
+   board.textContent='正在读取项目清单…'
+   project.disabled=true
+   try{
+     const data=embedded?published:await fetch('/tasks',{cache:'no-store'}).then(r=>r.json())
+     if(current!==ticket) return
+     if(!data.tasks?.length) throw Error()
+     receipt=embedded?data:null
+     rows=parse(data.tasks,data.projectName)
+     const scopes=[...new Set(rows.map(r=>r.scope))]
+     const previous=project.value
+     project.replaceChildren(...scopes.map(s=>new Option(s,s)))
+     if(scopes.includes(previous)) project.value=previous
+     project.disabled=false
+     readAt=embedded?published.asOf+' · '+published.version:'当前清单'
+     if(restore!==true||!rows.some(r=>r.scope===project.value&&r.state===filter))filter=''
+     render()
+     for(const d of board.querySelectorAll('details'))if(opened.includes(d.querySelector('small').textContent))d.open=true
+   }catch(e){
+     if(current!==ticket)return
+     project.replaceChildren()
+     board.textContent=e.message.startsWith('清单存在')?e.message:'清单暂不可用，请检查项目配置后重试。'
+   }
+ }
+ project.onchange=()=>{filter='';render()}
+ root.querySelector('#reloadTasks').onclick=()=>location.reload()
+ root.querySelector('#reloadTasks').insertAdjacentHTML('afterbegin',glyph('activity')+' ')
+ const work=root.querySelector('.work')
+ if(embedded)document.body.prepend(root)
+ rail.setAttribute('role','navigation')
+ rail.setAttribute('aria-label','质量中心')
+ rail.innerHTML='<b class="brand">'+glyph('layers')+'Agent Foundry</b><a href="#home">'+glyph('layout-dashboard')+'交付总览</a>'+
+   (embedded?'<small>问数智能体</small>'+pages.map((name,i)=>`<a href="#${i}">${glyph(marks[i])}${name}</a>`).join(''):'<a href="/live">项目实时校验</a>')
+ root.hidden=false
+ function route(){
+   const key=location.hash.split('/')[0]
+   const detail=embedded && /^#[0-7]$/.test(key)
+   work.hidden=detail
+   for(const link of rail.querySelectorAll('a')){
+     const active=link.hash===(detail?key:'#home')
+     link.classList.toggle('active',active)
+     if(active)link.setAttribute('aria-current','page')
+     else link.removeAttribute('aria-current')
+   }
+   if(detail){
+     view()
+     if(key!=='#7'){
+       const label=document.createElement('div')
+       label.className='alert'
+       label.textContent='历史资料，仅供追溯。校验状态以发布快照为准。'
+       document.querySelector('article').prepend(label)
+     }
+     return
+   }
+   if(embedded && dialog.open)dialog.close()
+   window.scrollTo(0,0)
+   if(!board.querySelector('details'))refresh(true)
+ }
+ window.onhashchange=route
+ route()
+})()
+</script>
+</body></html>

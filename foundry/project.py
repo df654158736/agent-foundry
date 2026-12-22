@@ -50,13 +50,15 @@ def initialize(target, example=False, *, frontend=False):
     return target.resolve()
 
 
-def extension(path):
+def extension(path, *, source=None):
     """The developer controls the Python modules in a trusted project."""
     key = "_foundry_" + hashlib.sha256(str(path.resolve()).encode()).hexdigest()[:16]
     spec = importlib.util.spec_from_file_location(key, path, submodule_search_locations=[str(path.parent)])
     module = importlib.util.module_from_spec(spec)
     sys.modules[key] = module
-    spec.loader.exec_module(module)
+    # Timestamp-based bytecode can survive a same-size rewrite within one second.
+    code = compile(path.read_bytes() if source is None else source, str(path), "exec", dont_inherit=True)
+    exec(code, module.__dict__)
     return module
 
 
@@ -68,6 +70,18 @@ def digest_files(root, paths):
             hasher.update(len(relative).to_bytes(4, "big") + relative)
             hasher.update(hashlib.sha256(path.read_bytes()).digest())
     return hasher.hexdigest()
+
+
+def local_business_digest(root):
+    business = root / "business"
+    if not business.exists() and not business.is_symlink():
+        return None
+    if not business.is_dir() or business.is_symlink():
+        raise ValueError("本地业务目录无效")
+    paths = list(business.rglob("*"))
+    if any(path.is_symlink() for path in paths):
+        raise ValueError("本地业务目录含未核实的链接")
+    return digest_files(root, paths)
 
 
 def managed_files(root):
