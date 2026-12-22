@@ -1,6 +1,39 @@
 # Agent Foundry · 智能体工坊 v0.3.0rc1
 
-给 Codex 一个业务目标，在一个独立项目内把原问做成可运行的智能体，再沿真实证据迭代；也可在已有智能体上接入评测而不重建 Harness。开发者维护业务工具、系统提示词和运行时 Skill；框架随包提供运行时、金标驱动、开发 Skill、两个只读 reviewer 和接续入口。
+Agent Foundry 帮助开发者把业务问题做成能运行、能复验的智能体。可以从调度示例起步，也可以保留已有运行时，只接入评测和证据检查。
+
+**换机器或让 Codex 接手框架开发，先读 [ENTRY.md](ENTRY.md)。** 仅运行公开示例无需私有交接包或模型凭据。
+
+| 你要做什么 | 从哪里开始 |
+| --- | --- |
+| 第一次跑通示例 | [快速开始](#第一次使用)，用受控模型跑三道调度题 |
+| 新建业务智能体 | [开发自己的智能体](#开发自己的智能体)，在独立目录维护业务工具、Skill 和验收清单 |
+| 接入已有项目 | [接入指南](docs/adopt.md)，沿用原有运行时，按需接入评测、pytest 和回执 |
+| 维护 AgentGauge | [同仓模块](gauge/README.md)，核心包与记录器使用独立环境 |
+| 查看 Dashboard | [接收与核对快照](ENTRY.md#查看-dashboard)，或[只读复查多个项目](docs/adopt.md#只读复查多个项目) |
+| 升级、复核、交接 | [使用与升级](docs/operations.md) · [独立复核](docs/review.md) · [归档](docs/archive.md) |
+
+## 组件与边界
+
+业务项目维护 `SPEC.md` 和 `CHECKLIST.md`。运行时执行工具和模型调用，评测器用冻结的用例和独立依据核验交付。开发者据此复查失败、调整实现并保留前后证据。AgentGauge 提供独立的评测和记录组件，Dashboard 汇总交付风险与待办。测试回执通过只证明已登记的范围，业务验收还要检查真实入口和独立证据。
+
+GitHub 仓库含框架、同仓 Gauge 和交接工具。源码发行 ZIP 面向框架使用者，Gauge 完整源码请从 GitHub 获取。私有清单、历史快照、账号和凭据均不随发行包提供。
+
+## 第一次使用
+
+在已安装 uv 0.12.2 的终端，从源码根目录运行。初次同步会获取 CPython 3.12.13 和锁定的公共依赖，已有缓存时可离线使用。
+
+```bash
+uv sync --locked
+uv run --locked python -m foundry init ../dispatch-agent --example dispatch
+cd ../dispatch-agent
+uv run --locked python -m foundry doctor
+uv run --locked python -m foundry eval --fixture
+```
+
+最后一条命令通过真实 Deep Agents 图、工具和 Skill 运行改期、未发布、等价问法三道合成金标。模型由受控替身提供。按下方验收手册运行 quality verify，打开 run.json 和各 attempt 下的 trace.jsonl、delivery.json 核对全过程。
+
+要运行真实模型，在当前环境设置 FOUNDRY_MODEL、OPENAI_API_KEY，使用兼容服务时再设置 OPENAI_BASE_URL。执行 `uv run --locked python -m foundry chat` 可在同一进程内连续对话；执行 `uv run --locked python -m foundry eval` 使用同一个业务入口和独立 Oracle。
 
 ## 智能体接手与验收手册
 
@@ -80,7 +113,7 @@ uv run --locked python -m foundry compare "$BASE" "$RUN" --require-review --requ
 3. 收尾更新 SPEC 有效契约和 CHECKLIST 原 ID。每条记录目标、版本、环境、原问与变体、运行 ID 和尝试路径、自动分与复核、首个偏差、风险、责任人和下一步。状态区分通过、失败、受阻、未验。受影响的旧通过转待复验。归档已关闭活动到同一台账的历史索引，规模大时使用 archive/README.md。索引保留日期、范围、固定提交或原始运行位置、结论和重开条件。
 4. 保留原始失败和历次裁定，保护唯一副本，日志按授权保留，仓库只登记脱敏引用。归档不等于通过。交接报告列出已验范围、未验原因、重现命令和优先下一步。跨阶段接手从台账打开对应证据，不需重读全部历史。
 
-## v0.2：从故障修复到真实能力进化
+## 从故障修复到能力验证
 
 - 最新智能体第一准则：真实能力边界、通用责任层、模型自主判断/表达和本层停止条件；不为金标追分打补丁。
 - 与 [AI-driven-development](https://github.com/df654158736/ai-driven-development) 通用方法组合：目标驱动、目标对齐、代码架构三项核心方法；Spec、动态 Checklist、影响面复验、归档及按风险独立评审，日常小改动不增加门禁。
@@ -89,22 +122,6 @@ uv run --locked python -m foundry compare "$BASE" "$RUN" --require-review --requ
 - [动态用户回应与已有 Target](docs/operations.md#v02-可选证据与交互入口)：从真实上一轮答复注入已获准用户回应，记录实际发送文本；[已有项目接入](docs/adopt.md) 不强制使用内置运行时。
 
 保留原运行时、锁定依赖及比较/升级兼容语义；可选 Hook 按 [归档指引](docs/archive.md) 独立审查和信任。发行默认不自动安装 Hook。
-
-## 第一次使用
-
-在已安装 uv 0.12.2 的终端，从发行目录执行下面三步。初次同步会获取 CPython 3.12.13 和锁定的公共依赖，已有缓存时可离线使用。
-
-```bash
-uv sync --locked
-uv run --locked python -m foundry init ../dispatch-agent --example dispatch
-cd ../dispatch-agent
-uv run --locked python -m foundry doctor
-uv run --locked python -m foundry eval --fixture
-```
-
-最后一条命令通过真实 Deep Agents 图、工具和 Skill 运行改期、未发布、等价问法三道合成金标。模型由受控替身提供。按上文运行 quality verify，打开 run.json 和各 attempt 下的 trace.jsonl、delivery.json 核对全过程。
-
-要运行真实模型，在当前环境设置 FOUNDRY_MODEL、OPENAI_API_KEY，使用兼容服务时再设置 OPENAI_BASE_URL。执行 `uv run --locked python -m foundry chat` 可在同一进程内连续对话；执行 `uv run --locked python -m foundry eval` 使用同一个业务入口和独立 Oracle。
 
 ## 开发自己的智能体
 
@@ -139,18 +156,18 @@ uv run --locked python -m foundry eval --fixture
 在发行源码根目录运行：
 
 ```bash
-uv run --locked python -m unittest discover -s tests
+uv run --frozen --with pytest python -m pytest -q tests
 uv run --locked python -m scripts.prove_iteration
 uv run --locked python scripts/package_release.py
 ```
 
 第二条命令在临时目录构造一个可复现的业务工具缺陷和正确候选，保留两次独立运行。预期原题 fail → pass，相邻场景 pass → pass。它演示故障注入、归因取证和复验，开放式语义质量由真实模型单独验收。第三条命令在 dist/ 生成源码发行 ZIP 与 SHA-256。
 
-升级时从新发行目录执行 `uv run --locked python -m foundry upgrade ../my-agent ../my-agent-candidate`，用两边相同的冻结用例重新验证。当前面向可信开发者单机使用，无页面。详见 [使用与升级](docs/operations.md)、[框架宪法](docs/constitution.md)、[独立复核](docs/review.md)。
+升级时从新发行目录执行 `uv run --locked python -m foundry upgrade ../my-agent ../my-agent-candidate`，用两边相同的冻结用例重新验证。开发者可以在本机查看只读质量页面。详见 [使用与升级](docs/operations.md)、[框架宪法](docs/constitution.md)、[独立复核](docs/review.md)。
 
 从 v0.1.3 起支持对每次运行分别登记业务结果与用户正文的复核意见。用 `python -m foundry review RUN` 从新会话打开待判用例，使用 `compare BASE CANDIDATE --require-review` 验证候选自动检查与逐题复核均通过。登记格式与接手流程见 [独立评审](docs/review.md)。
 
 
-**v0.2.0 工程验证：** 12 项回归通过；真实 v0.1.4 生成的业务包并行升级后，原 Checklist 与用例逐字节一致，两题受控模型 pass → pass；故障注入原题 fail → pass、相邻 pass → pass；外部 Target 的动态澄清及缺内部观测反例已验证；离线锁校验、独立开工与交付复核通过。
+**历史验证（v0.2.0）**　 12 项回归通过；真实 v0.1.4 生成的业务包并行升级后，原 Checklist 与用例逐字节一致，两题受控模型 pass → pass；故障注入原题 fail → pass、相邻 pass → pass；外部 Target 的动态澄清及缺内部观测反例已验证；离线锁校验、独立开工与交付复核通过。
 
 **验证边界：** 发行回归和受控模型的多轮/故障、独立裁定、并行升级只证明相应工程契约；真实模型稳定性、实际业务数据/授权、Codex Hook 信任及跨项目净收益仍需按具体业务验证；完整发行效果尚需独立开发者在干净宿主使用获准的真实模型完成未见业务场景。不以合成结果宣称真实业务验收。
