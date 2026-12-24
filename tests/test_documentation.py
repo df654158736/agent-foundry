@@ -46,6 +46,8 @@ class DocumentationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, ZipFile(build(Path(folder))) as archive:
             paths = {item.split("/", 1)[1] for item in archive.namelist()}
             for item in ("ENTRY.md", "gauge/README.md", "scripts/restore_snapshot.py",
-                         "scripts/publish_dashboard.py", "scripts/check_dashboard.cjs"):
+                         "scripts/publish_dashboard.py", "scripts/check_dashboard.cjs",
+                         "scripts/delivery/flow.py", "scripts/delivery/maintenance.py",
+                         "scripts/delivery/board.html", "scripts/delivery/GUIDE.md"):
                 self.assertIn(item, paths)
             self.assertFalse(any(p.startswith(("gauge/packages/", ".runs/")) for p in paths))

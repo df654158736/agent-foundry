@@ -42,6 +42,15 @@ def initialize(target, example=False, *, frontend=False):
                     shutil.copytree(item, target / item.name, dirs_exist_ok=True, ignore=IGNORE)
                 else:
                     shutil.copyfile(item, target / item.name)
+        (target / "CHECKLIST.md").rename(target / "docs/CHECKLIST.md")
+        binding = {"project": target.name, "scope": target.name, "framework": "Agent Foundry",
+                   "goal": "按 SPEC.md 核实用户交付与责任边界", "limits": [],
+                   "specs": ["SPEC.md"], "rules": ["AGENTS.md", "docs/constitution.md"],
+                   "checklist": "docs/CHECKLIST.md"}
+        if not example:
+            binding["focus"] = [{"id": "AC-001", "anchor": "| AC-001 |", "title": "首个真实场景",
+                                 "status": "未启动", "next": "明确目标、授权、SPEC 及首个独立用例"}]
+        (target / ".codex/delivery.json").write_text(json.dumps(binding, ensure_ascii=False, indent=2) + "\n")
         manifest = {"version": __version__, "contract": 1, "files": managed_files(target)}
         (target / "foundry-release.json").write_text(json.dumps(manifest, indent=2))
     except BaseException:
@@ -89,6 +98,8 @@ def managed_files(root):
     for item in CORE:
         path = root / item
         for file in path.rglob("*") if path.is_dir() else [path]:
+            if file.relative_to(root).as_posix() in {"docs/CHECKLIST.md", ".codex/delivery.json"}:
+                continue
             if file.is_file() and "__pycache__" not in file.parts and file.suffix != ".pyc":
                 result[file.relative_to(root).as_posix()] = hashlib.sha256(file.read_bytes()).hexdigest()
     return result
@@ -103,7 +114,14 @@ def upgrade(source, destination, *, frontend=False):
     manifest = json.loads((source / "foundry-release.json").read_text())
     if manifest.get("contract") != 1 or manifest.get("files") != managed_files(source):
         raise ValueError("框架文件已被定制或业务契约版本不兼容，请先审阅差异")
-    owned = {"business", "evals", "SPEC.md", "CHECKLIST.md", "README.md"}
+    owned = {"business", "evals", "SPEC.md", "README.md"}
+    legacy = (source / "CHECKLIST.md").exists()
+    if legacy:
+        if (source / "docs/CHECKLIST.md").exists() or (source / ".codex/delivery.json").exists():
+            raise ValueError("存在多份清单或绑定冲突，请核实原入口")
+        owned.add("CHECKLIST.md")
+    else:
+        owned.update({"docs/CHECKLIST.md", ".codex/delivery.json"})
     if (source / "archive").exists() or (source / "archive").is_symlink():
         owned.add("archive")
     kept_in_source = {".git", ".runs", ".venv", "__pycache__", ".env", "foundry-release.json"}
@@ -117,6 +135,15 @@ def upgrade(source, destination, *, frontend=False):
     has_frontend = ".agents/skills/web-design-guidelines/SKILL.md" in manifest["files"]
     initialize(destination, frontend=frontend or has_frontend)
     try:
+        if legacy:
+            # Preserve the old authority until an explicit migration.
+            (destination / "docs/CHECKLIST.md").unlink()
+            (destination / ".codex/delivery.json").unlink()
+            for name in ("AGENTS.md", ".agents/skills/foundry-iterate/SKILL.md", "docs/quality.md", "docs/operations.md", "docs/review.md", "docs/archive.md"):
+                path = destination / name
+                path.write_text(path.read_text().replace("docs/CHECKLIST.md", "CHECKLIST.md"))
+            release = destination / "foundry-release.json"
+            release.write_text(json.dumps(dict(json.loads(release.read_text()), files=managed_files(destination)), indent=2))
         for name in owned:
             path = destination / name
             if path.is_dir():

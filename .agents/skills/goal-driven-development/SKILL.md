@@ -5,6 +5,12 @@ description: Guide autonomous multi-stage software development, major changes, a
 
 # Goal-driven development
 
+## Existing delivery binding
+
+When .codex/delivery.json exists, follow the project's normal AGENTS entry and installed delivery guide. Read status at start, resumption and scope checks. Maintain the existing requirements, evidence, failures, stop point and affected focus references at material changes without waiting for a reminder. Apply explicit decisions within authority. Only proposals need review. Exclude cancelled items from active work, keep paused conditions and preserve necessary safeguards when a design is retired. No live synchronization or automatic publishing. Only consolidate history at authorized outgoing handoff or explicit archive request. Use the project’s native workflow if the optional local tool is missing.
+
+Use the original checklist and the latest explicit scope decision even when an existing focus row is unchanged. At resumption, compare the actual working changes, applicable rules, attachments, unnumbered commitments and same-version receipts. Explain the chosen benefit, stop condition and return path. Record only verified session identity and responsibility. Separate an interrupted subtask from a project pause. Recheck the project, authoritative worktree, binding and snapshot before acting on a copied instruction. Health cleanup needs an explicit request and never authorizes migration. Preserve original failures and independently verify removal and external copies. See the delivery GUIDE.md in the release for the command contracts.
+
 ## Establish the goal
 Read the user's decisions and existing project rules first. Ask only for consequential missing decisions: who benefits, what observable outcome they need, scope and exclusions, non-negotiable constraints, acceptance conditions, authorized environments and actions. Distinguish facts, assumptions, candidates, and open decisions. Reuse existing requirements and tests; never create duplicate authorities. Adoption must not alter a confirmed stage, scope or authorization. Routine technical decisions belong to the implementer within authorization.
 
@@ -24,7 +30,7 @@ Use [goal-aligned-design](../goal-aligned-design/SKILL.md) when a consequential 
 - States: pending, in progress, partial, passed, failed, blocked, recheck, decision needed. Archived describes a closed activity, not an acceptance result. No mandatory emoji or second ledger.
 - Mark affected prior successes recheck when code, dependencies, configuration, data or permissions invalidate evidence; retain the historic result and do not reopen unaffected items. Never hide a current failure, downgrade a required criterion, or turn blocked into pass.
 - Add evidence-backed gaps, merge common-cause implementation tasks without dropping acceptance IDs, reorder by expected user value, and retire disproved candidates without retiring their original goals. Ask about material product changes, not routine choices.
-- At a meaningful stage boundary, update the current spec only as needed, update the checklist with evidence, archive superseded detail using durable immutable references, and verify links and unresolved obligations. Preserve unique original evidence before removing redundant material. Do not create empty reports or touch unrelated users' changes.
+- At a meaningful stage boundary, update the current spec only as needed, update the checklist with evidence, retire misleading active references and verify links and unresolved obligations. Follow the confirmed project timing for archival. Preserve unique original evidence before removing redundant material. Do not create empty reports or touch unrelated users' changes.
 
 ## Review and continuity
 A reviewer independent of implementation checks original goal, actual scope/authorization, baseline and candidate evidence, current state transitions, regressions and net benefit. Report blocked or unverified requirements separately. For a small routine change, proportionate tests suffice. A hook may remind an agent of unfinished closure; it cannot certify acceptance, assign another session's work or grant permissions.

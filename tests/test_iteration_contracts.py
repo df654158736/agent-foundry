@@ -154,16 +154,25 @@ class IterationContracts(unittest.TestCase):
         self.assertIsNone(resource_summary([start, finish])["input_tokens"])
         self.assertEqual(resource_summary([{"kind": "tool_request"}])["tool_calls"], 1)
 
+    def test_legacy_upgrade_keeps_root_checklist(self):
+        old = initialize(self.root / "legacy")
+        (old / "docs/CHECKLIST.md").rename(old / "CHECKLIST.md")
+        (old / ".codex/delivery.json").unlink()
+        candidate = upgrade(old, self.root / "legacy-candidate")
+        self.assertEqual((old / "CHECKLIST.md").read_bytes(), (candidate / "CHECKLIST.md").read_bytes())
+        self.assertFalse((candidate / "docs/CHECKLIST.md").exists())
+        self.assertFalse((candidate / ".codex/delivery.json").exists())
+
     def test_archive_migration_preserves_contents(self):
         old = initialize(self.root / "old")
         archive = old / "archive"
         archive.mkdir()
         (archive / "README.md").write_text("historical evidence")
-        checklist = old / "CHECKLIST.md"
+        checklist = old / "docs/CHECKLIST.md"
         checklist.write_text("Original failed criterion must stay")
         candidate = upgrade(old, self.root / "candidate")
         self.assertEqual((candidate / "archive/README.md").read_bytes(), (archive / "README.md").read_bytes())
-        self.assertEqual((candidate / "CHECKLIST.md").read_bytes(), checklist.read_bytes())
+        self.assertEqual((candidate / "docs/CHECKLIST.md").read_bytes(), checklist.read_bytes())
 
 if __name__ == "__main__":
     unittest.main()
