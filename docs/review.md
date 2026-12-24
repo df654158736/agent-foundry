@@ -14,7 +14,7 @@
 
 项目内 `.codex/agents/reviewer.toml` 随个人原配置选择 gpt-6.2-astra / xhigh；`spec-delivery-reviewer.toml` 使用宿主可用的默认模型。两者显式要求 read-only。会话审查员中原本指向个人工作区的规则改为当前项目规则。实际调用有独立回执才记录“已独立复核”；宿主未提供相应角色或模型时，在本轮交付中写明缺口。
 
-专项 Skill 保留原配套参考和脚本，通用方法沿 ai-driven-development 已验收版本组合。真链与评分 Skill 中的准则引用指向本项目随包版本。开发方法随框架版本更新，在业务仓中可以通过 foundry-release.json 核对具体文件摘要。
+专项 Skill 保留原配套参考和脚本，通用方法参考 [Delivery Foundry](https://github.com/df654158736/delivery-foundry/tree/ed77c9ef11fe088d977735233c4f80d9778b1cbd/skills)，保留本仓针对智能体的能力边界、真实链路及停止条件。真链与评分 Skill 中的准则引用指向本项目随包版本。开发方法随框架版本更新，在业务仓中可以通过 foundry-release.json 核对具体文件摘要。
 
 ## 运行裁定与接手
 

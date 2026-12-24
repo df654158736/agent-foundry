@@ -4,4 +4,4 @@
 
 阶段完成/交接前更新 SPEC 的有效契约、Checklist 当前状态与受影响复验、历史索引及下一动作。在现有入口按需读取历史；普通小修改或只读咨询不新增空条目。归档不是业务通过。
 
-可选项目 Hook 参考 [ai-driven-development 安装指引](https://github.com/df654158736/ai-driven-development/blob/229f34c505d802b7d4cad5ee67e0a52385c98f6e/docs/hooks.md) 的本地审核方式；默认发行不自动启用（避免给既有项目带来新的信任与升级负担）。如独立安装，先确认当前宿主信任、范围、性能和并发行为，Hook 仅提示收尾，不判断验收或授权。未装 Hook 时 AGENTS 的主动收尾照常有效。
+可选项目 Hook 参考 [Delivery Foundry 安装指引](https://github.com/df654158736/delivery-foundry/blob/ed77c9ef11fe088d977735233c4f80d9778b1cbd/docs/hooks.md) 的本地审核方式；默认发行不自动启用（避免给既有项目带来新的信任与升级负担）。如独立安装，先确认当前宿主信任、范围、性能和并发行为，Hook 仅提示收尾，不判断验收或授权。未装 Hook 时 AGENTS 的主动收尾照常有效。
