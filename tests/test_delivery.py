@@ -25,7 +25,7 @@ class Delivery(unittest.TestCase):
         self.tmp = Path(t.name)
         self.root = self.tmp / "app"
         self.root.mkdir()
-        self.page = self.tmp / "out.html"
+        self.page = self.root / flow.BOARD
         self.c = {
             "project": "Test",
             "goal": "Goal",
@@ -543,14 +543,88 @@ class Delivery(unittest.TestCase):
         (self.root / "LIST.md").write_text("scope\n- [x] **T1 collect** next\nstop")
         self.assertIsNone(self.status()["main"])
 
-    def test_archive_dir_is_machine_scoped(self):
+    def test_project_local_storage_is_ignored_and_excluded_from_context(self):
         import maintenance
-        self.assertEqual(maintenance.archive_root(flow), flow.HOME / "archives")
-        flow.save(flow.HOME / "settings.json", {"archiveDir": "existing/archives"})
-        self.assertEqual(maintenance.archive_root(flow), flow.HOME.parent / "existing/archives")
-        flow.save(flow.HOME / "settings.json", {"archiveDir": "../archives"})
-        with self.assertRaises(ValueError):
-            maintenance.archive_root(flow)
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        base = self.root / ".delivery"
+        self.assertEqual(maintenance.archive_root(flow, self.root), base / "archives")
+        self.assertEqual(flow.state(self.root), base / "state")
+        before = self.status()["stamp"]
+        for folder in ("archives", "tmp", "handoffs", "dashboard", "evidence", "state"):
+            flow.atomic(base / folder / "old.md", "PRIVATE_STALE_INSTRUCTION")
+        self.assertEqual(before, self.status()["stamp"])
+        self.assertFalse(any(base in f.parents for f in maintenance.active_files(self.root)))
+        page = Path(flow.dashboard(self.root, launch=False))
+        self.assertEqual(page, base / "dashboard/index.html")
+        self.assertNotIn("PRIVATE_STALE_INSTRUCTION", page.read_text())
+        self.assertEqual(self.status()["stamp"], before)
+        self.assertEqual(flow.git(self.root, "ls-files", "--others", "--exclude-standard",
+                                  "--", ".delivery"), flow.CONFIG)
+        self.assertRaises(ValueError, flow.publish, [self.root, self.root], page)
+        self.assertRaises(ValueError, flow.local, self.root, ".delivery/state/old.md")
+        (self.root / "input").write_text("different")
+        self.assertRaises(ValueError, flow.dashboard, self.root, False, False)
+        flow.dashboard(self.root, refresh=True, launch=False)
+        subprocess.run(["git", "add", "-f", ".delivery/state/old.md"], cwd=self.root, check=True)
+        self.assertRaises(ValueError, self.status)
+
+    def test_private_bind_and_cross_project_snapshot_rejected(self):
+        for fields in (dict(related=[]), dict(calls=[]), dict(receipts=["@run.json"])):
+            self.assertRaises(ValueError, flow.bind, self.root, dict(self.c, **fields))
+        other = self.tmp / "other" / flow.BOARD
+        self.assertRaises(ValueError, flow.publish, [self.root], other)
+        self.assertFalse(other.exists())
+        self.assertRaises(ValueError, flow.publish, [self.root], self.tmp / "other.html")
+        subprocess.run([sys.executable, str(TOOL / "flow.py"), "publish", ".", "--out", flow.BOARD],
+                       cwd=self.root, check=True, capture_output=True)
+        path = ".delivery/evidence/test.log"
+        flow.atomic(self.root / path, "result")
+        self.assertTrue(flow.receipt_matches(self.root, path, flow.digest(b"result")))
+        self.assertFalse(flow.receipt_matches(self.root, ".delivery/evidence/../../input",
+                                              flow.digest(b"initial")))
+
+    def test_task_thread_is_only_available_with_private_state(self):
+        ident = self.new()
+        thread = dict(verified=True, repo=self.root.name, task=ident, host="local",
+                      id="private-session", title="discussion", scope="sample", checked="today")
+        for extra in (dict(thread=thread), dict(localEvidence="private")):
+            self.assertRaises(ValueError, flow.bind, self.root, dict(self.c, focus=[extra]))
+        private = flow.state(self.root) / "local.json"
+        flow.save(private, dict(target=flow.data_key(self.root), project="Test",
+                                scope="local", threads={ident: thread}))
+        self.assertEqual(self.status()["items"][0]["thread"], thread)
+        flow.publish([self.root], self.page)
+        self.assertIn("private-session", self.page.read_text())
+        self.record("progress", id=ident, status="进行中", next="verify")
+        for name in (flow.CONFIG, "LIST.md"):
+            self.assertNotIn("private-session", (self.root / name).read_text())
+        private.unlink()
+        self.assertNotIn("thread", self.status()["items"][0])
+        flow.publish([self.root], self.page)
+        self.assertNotIn("private-session", self.page.read_text())
+
+    def test_private_attachment_requires_explicit_selection(self):
+        selected = ".delivery/evidence/test.md"
+        flow.atomic(self.root / selected, "proof")
+        flow.atomic(self.root / ".delivery/evidence/other.md", "private")
+        request = {"stamp": self.status()["stamp"], "note": "check", "files": [selected]}
+        base = Path(flow.handoff(self.root, request)["entry"]).parent
+        self.assertEqual((base / selected).read_text(), "proof")
+        self.assertFalse((base / ".delivery/evidence/other.md").exists())
+        self.assertTrue(flow.receive(self.root, {"out": str(base)})["same"])
+        (base / selected).write_text("changed")
+        self.assertEqual(flow.receive(self.root, {"out": str(base)})["missing"], [selected])
+        for forbidden in [".delivery/evidence/index.json", ".delivery/state/local.json"]:
+            self.assertRaises(ValueError, flow.handoff, self.root, dict(request, files=[forbidden]))
+
+    def test_local_handoff_and_directory_guard(self):
+        s = self.status()
+        result = flow.handoff(self.root, {"stamp": s["stamp"], "note": "待核"})
+        folder = Path(result["entry"]).parent
+        self.assertEqual(folder.parent, self.root / ".delivery/handoffs")
+        self.assertTrue(flow.receive(self.root, {"out": str(folder)})["same"])
+        (self.root / ".delivery/dashboard").symlink_to(self.tmp)
+        self.assertRaises(ValueError, flow.dashboard, self.root, True, False)
 
     def test_native_quote_recheck(self):
         src = self.root / "LIST.md"
@@ -791,6 +865,9 @@ class Delivery(unittest.TestCase):
         self.assertEqual(old.read_text(), "## 保留验证失败\n")
         self.assertEqual(Path(result["receipts"][0]["location"]).read_text(), part)
         self.assertEqual(m.review_archives(flow, self.root)[0]["status"], "已归档")
+        base = self.root / ".delivery/archives"
+        receipt, = flow.read(base / "index.json")["receipts"]
+        self.assertTrue((base / receipt).is_file())
         script.write_text(part)
         self.assertEqual(m.review_archives(flow, self.root)[0]["status"], "待核")
 

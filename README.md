@@ -15,11 +15,11 @@ Agent Foundry 帮助开发者把业务问题做成能运行、能复验的智能
 
 ## 已有项目的交付看板
 
-v0.7 新项目使用 `docs/CHECKLIST.md` 和 `.codex/delivery.json`。旧项目保留现行入口。可直接使用源码命令，首次核实后按指南建立本机基线。安装不覆盖其他版本。
+v0.7 新项目使用 `docs/CHECKLIST.md` 和 `.delivery/project.json`。旧项目保留现行入口。可直接使用源码命令，首次核实后按指南建立本机基线。安装不覆盖其他版本。
 
 从仓库根运行 `python3 scripts/delivery/flow.py install`。按[接入与验收指南](scripts/delivery/GUIDE.md)绑定已有项目，保留项目现行规范、验收编号和业务入口。接入后由 Codex 在决策、验证与切换时维护，日常不需要 Hook 或服务。用 `python3 scripts/delivery/flow.py status --root 项目目录` 只读检查。
 
-仅在获准时运行 `python3 scripts/delivery/flow.py publish 项目目录 另一项目目录 --out /本机输出目录/dashboard.html`，将 publish 换成 verify 可核对快照。可只传一个项目。页面离线运行，粘贴指令到 Codex 才由执行端核实。源文件、用户级基线、原始证据和已生成页面不进发行包。
+仅在获准时运行 `python3 scripts/delivery/flow.py publish 项目目录 --out 项目目录/.delivery/dashboard/index.html`，将 publish 换成 verify 可核对快照。每次只处理一个项目。页面离线运行，粘贴指令到 Codex 才由执行端核实。源文件、用户级基线、原始证据和已生成页面不进发行包。
 
 ## 组件与边界
 
@@ -179,3 +179,7 @@ uv run --locked python scripts/package_release.py
 **历史验证（v0.2.0）**　 12 项回归通过；真实 v0.1.4 生成的业务包并行升级后，原 Checklist 与用例逐字节一致，两题受控模型 pass → pass；故障注入原题 fail → pass、相邻 pass → pass；外部 Target 的动态澄清及缺内部观测反例已验证；离线锁校验、独立开工与交付复核通过。
 
 **验证边界：** 发行回归和受控模型的多轮/故障、独立裁定、并行升级只证明相应工程契约；真实模型稳定性、实际业务数据/授权、Codex Hook 信任及跨项目净收益仍需按具体业务验证；完整发行效果尚需独立开发者在干净宿主使用获准的真实模型完成未见业务场景。不以合成结果宣称真实业务验收。
+
+## 项目看板
+
+在已接入项目根目录执行 `delivery dashboard`。首次生成或刷新用 `delivery dashboard --refresh`，离线打开 `.delivery/dashboard/index.html`。仅共享 `.delivery/project.json`。常规搜索、上下文收集和文档扫描排除其余本机资料，仅按任务查指定索引或原件。

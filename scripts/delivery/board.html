@@ -2061,12 +2061,6 @@ function go(i) {
   render();
   window.scrollTo(0, 0);
 }
-function switchP(n) {
-  draft = {};
-  $("modal").replaceChildren();
-  p = db[n];
-  go(page);
-}
 function tell(s) {
   $("toast").textContent = s;
   $("toast").hidden = false;
@@ -2091,9 +2085,6 @@ function drawer(t, body) {
 $("modal").onclick = (e) => {
   if (e.target === $("modal") && e.clientX < $("modal").getBoundingClientRect().left) $("modal").close();
 };
-document.addEventListener("click", (e) => {
-  if (!e.target.closest(".popWrap") && $("pop")) $("pop").hidden = true;
-});
 const snap = JSON.parse($("snapshot").textContent),
   db = snap.projects.map((x, n) => ({ ...x, n })),
   projects = db.map((x) => esc(x.project)),
@@ -2169,31 +2160,11 @@ function render() {
   $("topbar").innerHTML =
     '<button class="icon mobile" aria-label="导航" onclick="menu(true)">' +
     ic("Menu") +
-    '</button><div class=popWrap><button class=project aria-label="切换项目" onclick="pop.hidden=!pop.hidden"><span class=cube>' +
-    ic(a ? "Bot" : "ChartNoAxesCombined", 20) +
+    '</button><span class=project><span class=cube>' +
+    ic(p.framework === "Agent Foundry" ? "Bot" : "ChartNoAxesCombined", 20) +
     "</span>" +
     projects[a] +
-    ic("ChevronsUpDown", 15) +
-    "</button><div class=pop hidden id=pop>" +
-    projects
-      .map(
-        (x, i) =>
-          '<button class="' +
-          (i === a ? "selected" : "") +
-          '" onclick="switchP(' +
-          i +
-          ')">' +
-          tile(i ? "Bot" : "ChartNoAxesCombined", i ? "purple" : "blue") +
-          "<div>" +
-          x +
-          "<small>" +
-          frameworks[i] +
-          "</small></div>" +
-          (i === a ? ic("Check", 16) : "") +
-          "</button>",
-      )
-      .join("") +
-    '</div></div><span class="split wide"></span><span class="muted wide">' +
+    '</span><span class="split wide"></span><span class="muted wide">' +
     frameworks[a] +
     '</span><span class="demo end">' +
     ic("History", 14) +
@@ -2602,7 +2573,7 @@ function decide(i) {
     note,
     "仅处理本项所选范围。缺证、原始失败和其余承诺保留。暂不验收仍待验，忽略线索不取消需求。选项不授权实际导出。",
     act === "归档" || $("archive").checked
-      ? "仅移出明确指定的已结材料。先核外部副本，再查原路径或片段与默认引用，保留有效正文并提供回执。"
+      ? "仅移出明确指定的已结材料。先核项目归档副本，再查原路径或片段与默认引用，保留有效正文并提供回执。"
       : "不归档。",
   ]);
 }
@@ -2674,7 +2645,7 @@ function generate() {
 }
 function health() {
   preview("当前项目会话", [
-    "项目健康自查与处理。仅正式发送才要求本次专项整理和归档。先核对目标和现场，再对照红线、最新决定、实现、Spec、附件、清单与证据。补确认遗漏、纠正错报和误导入口。独有旧稿先核外部副本，废弃且无独有内容无依赖的重复件才删除，混合资料仅移出失效片段。保护金标、失败、有效约定、疑点及并发修改。不得迁移、改业务代码或发布。",
+    "项目健康自查与处理。仅正式发送才要求本次专项整理和归档。先核对目标和现场，再对照红线、最新决定、实现、Spec、附件、清单与证据。补确认遗漏、纠正错报和误导入口。独有旧稿先核项目归档副本，废弃且无独有内容无依赖的重复件才删除，混合资料仅移出失效片段。保护金标、失败、有效约定、疑点及并发修改。不得迁移、改业务代码或发布。",
     "外部位置按当前工具的用户级归档目录，分区为 " +
       p.repo +
       "/<日期>/。从正常入口复查，报告回执、遗留与下一步，无变化不新增记录。",

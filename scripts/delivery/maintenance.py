@@ -4,7 +4,6 @@ import datetime
 import json
 import os
 import re
-import tempfile
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -18,6 +17,7 @@ def active_files(root):
         "archives",
         "归档",
         ".git",
+        ".delivery",
         "node_modules",
         ".venv",
         "vendor",
@@ -296,32 +296,19 @@ def plan_health(f, root, c, docs, ops):
     return changes, history
 
 
-def archive_root(f):
-    settings = f.read(f.local(f.HOME, "settings.json"), {})
-    rel = Path(settings.get("archiveDir", "codex-delivery/archives"))
-    folder = f.HOME.parent / rel
-    f.require(
-        not rel.is_absolute() and rel.name == "archives"
-        and ".." not in rel.parts and folder.resolve() == folder,
-        "归档目录须为用户数据目录下无链接的 archives 分区",
-    )
-    return folder
+def archive_root(f, root):
+    return f.private_dir(root, "archives")
 
 
 def archive(f, root, history):
     if not history:
         return []
-    folder = (
-        archive_root(f)
-        / root.name
-        / datetime.date.today().isoformat()
-    )
-    f.require(
-        folder == folder.resolve() and root.parent not in folder.parents,
-        "归档须在工作区外",
-    )
+    folder = archive_root(f, root) / datetime.date.today().isoformat()
+    f.require(folder == folder.resolve(), "归档目录不可使用链接")
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    dest = Path(tempfile.mkdtemp(dir=folder))
+    number = max((int(p.name) for p in folder.iterdir() if p.name.isdecimal()), default=0)
+    dest = folder / f"{number + 1:03d}"
+    dest.mkdir(mode=0o700)
     receipts = []
     for path, body in history.items():
         rel = str(path.relative_to(root))
@@ -448,6 +435,7 @@ def run(f, root, cmd, d):
             if receipts:
                 for r in receipts:
                     r.update(
+                        reason=d["decision"],
                         removed=True,
                         checkedDocs=True,
                         target=f.data_key(root),
@@ -455,13 +443,14 @@ def run(f, root, cmd, d):
                         if r["fragment"]
                         else None,
                     )
-                f.save(
-                    Path(receipts[0]["location"]).parents[
-                        len(Path(receipts[0]["file"]).parts) - 1
-                    ]
-                    / "receipt.json",
-                    receipts,
-                )
+                batch = Path(receipts[0]["location"]).parents[
+                    len(Path(receipts[0]["file"]).parts) - 1
+                ]
+                f.save(batch / "receipt.json", [
+                    dict(r, location=str(Path(r["location"]).relative_to(root)))
+                    for r in receipts
+                ])
+                index_archives(f, root)
             return dict(result, applied=True, receipts=receipts)
         except Exception:
             for path in reversed(written):
@@ -484,9 +473,17 @@ def receipt_path(f, root, name):
     return f.local(root, name)
 
 
+def index_archives(f, root):
+    """Derived navigation only. Verification always uses the original receipts."""
+    base = archive_root(f, root)
+    paths = [str(p.relative_to(base)) for p in sorted(base.glob("*/*/receipt.json"))
+             if p.resolve() == p and p.is_file()]
+    f.save(f.local(base, "index.json"), {"receipts": paths})
+
+
 def review_archives(f, root):
     """Read receipt metadata only. Hash copies in place; never include archive text."""
-    base = archive_root(f) / root.name
+    base = archive_root(f, root)
     if not base.is_dir() or base.resolve() != base:
         return []
     rows = []
@@ -520,9 +517,7 @@ def review_archives(f, root):
                     {
                         "file": f.public(r["file"]),
                         "location": f.public(
-                            "~/.local/share/" + str(target.relative_to(f.HOME.parent))
-                            if f.HOME.parent == Path.home() / ".local/share"
-                            else str(target)
+                            str(target.relative_to(root))
                         ),
                         "checked": f.public(r["checked"]),
                         "fragment": r["fragment"],

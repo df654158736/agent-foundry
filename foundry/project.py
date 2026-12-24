@@ -50,7 +50,8 @@ def initialize(target, example=False, *, frontend=False):
         if not example:
             binding["focus"] = [{"id": "AC-001", "anchor": "| AC-001 |", "title": "首个真实场景",
                                  "status": "未启动", "next": "明确目标、授权、SPEC 及首个独立用例"}]
-        (target / ".codex/delivery.json").write_text(json.dumps(binding, ensure_ascii=False, indent=2) + "\n")
+        (target / ".delivery").mkdir()
+        (target / ".delivery/project.json").write_text(json.dumps(binding, ensure_ascii=False, indent=2) + "\n")
         manifest = {"version": __version__, "contract": 1, "files": managed_files(target)}
         (target / "foundry-release.json").write_text(json.dumps(manifest, indent=2))
     except BaseException:
@@ -98,7 +99,7 @@ def managed_files(root):
     for item in CORE:
         path = root / item
         for file in path.rglob("*") if path.is_dir() else [path]:
-            if file.relative_to(root).as_posix() in {"docs/CHECKLIST.md", ".codex/delivery.json"}:
+            if file.relative_to(root).as_posix() in {"docs/CHECKLIST.md", ".delivery/project.json", ".codex/delivery.json"}:
                 continue
             if file.is_file() and "__pycache__" not in file.parts and file.suffix != ".pyc":
                 result[file.relative_to(root).as_posix()] = hashlib.sha256(file.read_bytes()).hexdigest()
@@ -116,15 +117,20 @@ def upgrade(source, destination, *, frontend=False):
         raise ValueError("框架文件已被定制或业务契约版本不兼容，请先审阅差异")
     owned = {"business", "evals", "SPEC.md", "README.md"}
     legacy = (source / "CHECKLIST.md").exists()
+    old_binding = source / ".codex/delivery.json"
+    if old_binding.exists() or old_binding.is_symlink():
+        raise ValueError("升级前请先备份并迁移旧绑定及项目本机资料")
+    if (source / ".delivery").is_symlink():
+        raise ValueError("项目资料目录不可使用链接")
     if legacy:
-        if (source / "docs/CHECKLIST.md").exists() or (source / ".codex/delivery.json").exists():
+        if (source / "docs/CHECKLIST.md").exists() or (source / ".delivery/project.json").exists():
             raise ValueError("存在多份清单或绑定冲突，请核实原入口")
         owned.add("CHECKLIST.md")
     else:
-        owned.update({"docs/CHECKLIST.md", ".codex/delivery.json"})
+        owned.update({"docs/CHECKLIST.md", ".delivery/project.json"})
     if (source / "archive").exists() or (source / "archive").is_symlink():
         owned.add("archive")
-    kept_in_source = {".git", ".runs", ".venv", "__pycache__", ".env", "foundry-release.json"}
+    kept_in_source = {".delivery", ".git", ".runs", ".venv", "__pycache__", ".env", "foundry-release.json"}
     extra = {p.name for p in source.iterdir() if not p.name.startswith(".env.")} - owned - kept_in_source - set(CORE)
     if extra:
         raise ValueError("请先明确这些额外资产的迁移方式：" + ", ".join(sorted(extra)))
@@ -138,7 +144,7 @@ def upgrade(source, destination, *, frontend=False):
         if legacy:
             # Preserve the old authority until an explicit migration.
             (destination / "docs/CHECKLIST.md").unlink()
-            (destination / ".codex/delivery.json").unlink()
+            (destination / ".delivery/project.json").unlink()
             for name in ("AGENTS.md", ".agents/skills/foundry-iterate/SKILL.md", "docs/quality.md", "docs/operations.md", "docs/review.md", "docs/archive.md"):
                 path = destination / name
                 path.write_text(path.read_text().replace("docs/CHECKLIST.md", "CHECKLIST.md"))

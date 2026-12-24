@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,9 @@ from pathlib import Path
 
 VERSION = "0.7"
 HOME = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share") / "codex-delivery"
-CONFIG = ".codex/delivery.json"
+CONFIG = ".delivery/project.json"
+IGNORE = "/.delivery/*\n!/.delivery/project.json\n"
+BOARD = ".delivery/dashboard/index.html"
 TAG = "<!-- delivery:"
 ENTRY = """<!-- delivery:start -->
 ## 需求接续
@@ -93,6 +96,8 @@ def require(ok, reason):
 
 def local(root, name):
     require(name and not Path(name).is_absolute(), "需要项目相对路径")
+    require(Path(name).parts[:1] != (".delivery",) or name == CONFIG,
+            "本机资料不能作为共享来源")
     path = (root / name).resolve()
     require(
         root in path.parents
@@ -131,13 +136,43 @@ def data_key(root):
     return digest(str(root).encode())[:20]
 
 
+def private_dir(root, name):
+    path = root / ".delivery" / name
+    require(path.resolve() == path and not path.is_symlink(), "本机目录不可使用链接")
+    return path
+
+
+def ensure_ignored(root):
+    path = local(root, ".gitignore")
+    text = path.read_text() if path.exists() else ""
+    if IGNORE not in text:
+        atomic(path, text + ("\n" if text and not text.endswith("\n") else "") + IGNORE)
+    check_layout(root)
+
+
+def check_layout(root):
+    """Reject private files in Git, unsafe paths and missing exclusions before use."""
+    for part in ("state", "archives", "dashboard", "handoffs", "evidence", "tmp"):
+        private_dir(root, part)
+    for file in ("state/lock", "state/claims.json", "state/sources.json",
+                 "dashboard/index.html", "dashboard/snapshot.json", "dashboard/lock"):
+        require(not (root / ".delivery" / file).is_symlink(), "本机文件不可使用链接")
+    if git(root, "rev-parse", "--show-toplevel") == str(root):
+        tracked = git_paths(root, "ls-files", "-z", "--", ".delivery")
+        require(not tracked - {CONFIG}, "本机资料已被 Git 跟踪，请先核对")
+        probes = [".delivery/" + name + "/probe" for name in
+                  ("state", "dashboard", "archives", "evidence", "handoffs", "tmp")]
+        probes += [BOARD, ".delivery/state/local.json", ".delivery/evidence/index.json"]
+        ignored = git(root, "check-ignore", "--no-index", *probes, CONFIG).splitlines()
+        require(set(ignored) == set(probes), "请核对 .delivery 的 Git 忽略规则")
+
+
 def state(root):
-    return HOME / "trees" / data_key(root)
+    return private_dir(root, "state")
 
 
 def shared(root):
-    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    return HOME / "projects" / data_key(Path(common).resolve() if common else root)
+    return state(authority(root))
 
 
 def source_files(c):
@@ -202,6 +237,9 @@ def private_context(root, c, alerts):
             require(isinstance(name, str) and name.startswith("@"), "需要本机回执")
             local(state(root), name[1:])
         require(isinstance(data.get("evidence", {}), dict), "证据索引格式错误")
+        threads = data.get("threads", {})
+        require(isinstance(threads, dict) and all(isinstance(v, dict) for v in threads.values()),
+                "任务会话格式错误")
         return data
     except (OSError, ValueError, TypeError):
         alerts.append("本机记录不可读或项目范围不符，回执和会话待核")
@@ -213,6 +251,11 @@ def project_entry(text):
 
 
 def bind(root, c):
+    require(not set(c).intersection({"calls", "related", "checks", "localState", "localEvidence", "thread", "threads"})
+            and all(not {"thread", "threads", "localEvidence", "related"}.intersection(item)
+                    for item in c.get("focus", []))
+            and not any(str(name).startswith("@") for name in c.get("receipts", [])),
+            "请将个人会话、调用统计及本机回执放入 .delivery/state/local.json")
     require(
         c["specs"]
         and c["project"]
@@ -229,8 +272,10 @@ def bind(root, c):
         checklist_text = local(root, c["checklist"]).read_text()
         continuation(checklist_text, c, c["continueFrom"], root)
         initial = {"quotes": c["continueFrom"]}
+    require(not (root / ".codex/delivery.json").exists(), "旧绑定尚未迁移，先备份并核对")
     config = local(root, CONFIG)
     require(not config.exists() or read(config) == c, "入口已有不同配置，请先核对")
+    ensure_ignored(root)
     path = local(root, "AGENTS.md")
     text = path.read_text()
     if ENTRY not in text and LEGACY_ENTRY not in text and not project_entry(text):
@@ -377,6 +422,8 @@ def working_copy(root, c):
         )
     ]
     for name in sorted(set(paths) - excluded - {""}):
+        if name.startswith(".delivery/"):
+            continue
         f = root / name
         bits.append(
             (
@@ -747,12 +794,21 @@ def branch_progress(root, claims):
             claim_data["integration"] = "集成冲突未解决，保留分工"
 
 
+def explicit_file(root, name):
+    """Only a named proof or attachment may enter the local evidence directory."""
+    if name.startswith(".delivery/evidence/"):
+        relative = name.removeprefix(".delivery/evidence/")
+        require(Path(relative) != Path("index.json"), "证据定位表不能作为附件")
+        return local(private_dir(root, "evidence"), relative)
+    return local(root, name)
+
+
 def receipt_matches(root, name, sha):
     if not sha or not isinstance(name, str):
         return False
     try:
-        base = root.parent if name.startswith("work/") else root
-        path = local(base, name)
+        path = (local(root.parent, name) if name.startswith("work/")
+                else explicit_file(root, name))
         return path.is_file() and path.stat().st_size > 0 and digest(path.read_bytes()) == sha
     except (OSError, ValueError):
         return False
@@ -784,6 +840,7 @@ def call_breakdown(root, c, alerts):
 
 def scan(root):
     owner = authority(root)
+    check_layout(owner)
     if owner != root:
         snapshot = scan(owner)
         snapshot["authority"] = str(owner)
@@ -1076,12 +1133,13 @@ def scan(root):
             if task["status"] == "已验收":
                 task["status"] = "待复验"
     for t in catalog.values():
-        if t.get("thread") and (
-            t["thread"].get("task") != t["id"]
-            or t["thread"].get("repo") != root.name
-            or not t["thread"].get("verified")
-        ):
-            t.pop("thread")
+        t.pop("thread", None)
+        t.pop("localEvidence", None)
+        thread = private.get("threads", {}).get(t["id"])
+        if (thread and thread.get("task") == t["id"] and thread.get("repo") == root.name
+                and thread.get("verified") is True and not thread.get("invalid")
+                and not thread.get("related") and t.get("title") != "原定位变化"):
+            t["thread"] = thread
         if t["status"] == "已归档":
             t["status"] = "待核"
             alerts.append(t["id"] + " 归档须查外部回执")
@@ -1398,19 +1456,19 @@ def board_html(views, at):
     )
 
 
-def board_record(out):
-    return HOME / "boards" / (data_key(out.resolve()) + ".json")
+def project_board(roots, out):
+    require(len(roots) == 1, "每个项目单独生成看板")
+    root = roots[0].resolve()
+    require(authority(root) == root and out.absolute() == root / BOARD,
+            "仅允许本项目 .delivery/dashboard/index.html")
+    check_layout(root)
+    return root / BOARD
 
 
 def publish(roots, out):
-    require(
-        out.suffix == ".html"
-        and not out.is_symlink()
-        and all(root not in out.resolve().parents for root in roots),
-        "输出需为 HTML",
-    )
+    out = project_board(roots, out)
     views = board_data(roots)
-    record = board_record(out)
+    record = out.with_name("snapshot.json")
     with lock(record.parent):
         prior = read(record, {})
         if out.exists():
@@ -1448,7 +1506,8 @@ def publish(roots, out):
 
 
 def verify(roots, out):
-    prior = read(board_record(out))
+    out = project_board(roots, out)
+    prior = read(out.with_name("snapshot.json"))
     views = board_data(roots)
     for v in views:
         v["changes"] = prior["projects"][v["project"]]["changes"]
@@ -1816,10 +1875,13 @@ def change(root, d):
 def handoff(root, d):
     s = scan(root)
     require(d.get("stamp") == s["stamp"], "请先核实现行范围")
-    out = Path(d["out"]).resolve()
+    folder = private_dir(root, "handoffs")
+    dest = Path(d["out"]) if d.get("out") else folder / dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    out = dest.absolute()
     require(
-        root not in out.parents and out != root and not out.exists(),
-        "使用工作区外新目录",
+        out == out.resolve() and (root not in out.parents or out.parent == folder)
+        and out != root and not out.exists(),
+        "使用 .delivery/handoffs 下的新目录或工作区外新目录",
     )
     require(
         d.get("note") and d["note"] == public(d["note"]), "停点需脱敏且不超过 380 字"
@@ -1842,7 +1904,7 @@ def handoff(root, d):
     files = {}
     for name in d.get("files", []):
         require(name not in ("ENTRY.md", "manifest.json"), "入口名称冲突")
-        path = local(root, name)
+        path = explicit_file(root, name)
         require(
             path.is_file() and path.suffix in {".md", ".json", ".txt", ".csv"},
             "仅允许明确选定的脱敏证据",
@@ -1870,7 +1932,7 @@ def handoff(root, d):
         files[name] = data.encode()
     out.mkdir(mode=0o700, parents=True)
     for name, data in files.items():
-        dst = local(out, name)
+        dst = explicit_file(out, name)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(data)
     save(
@@ -1910,7 +1972,7 @@ def receive(root, d):
     require(isinstance(m["files"], dict) and "ENTRY.md" in m["files"], "交接缺入口校验")
     missing = list(m["missing"])
     for name, sha in m["files"].items():
-        path = local(base, name)
+        path = explicit_file(base, name)
         if not path.is_file() or digest(path.read_bytes()) != sha:
             missing.append(name)
     return {
@@ -1923,6 +1985,27 @@ def receive(root, d):
     }
 
 
+def dashboard(root, refresh=False, launch=True):
+    root = authority(root)
+    page = root / BOARD
+    check_layout(root)
+    if refresh or not page.exists():
+        publish([root], page)
+    try:
+        verify([root], page)
+    except (ValueError, KeyError, OSError) as exc:
+        raise ValueError("快照过期或损坏，核对后用 delivery dashboard --refresh") from exc
+    if launch:
+        if shutil.which("wslpath") and shutil.which("explorer.exe"):
+            win = subprocess.check_output(["wslpath", "-w", str(page)], text=True).strip()
+            subprocess.Popen(["explorer.exe", win])
+        elif shutil.which("xdg-open"):
+            subprocess.Popen(["xdg-open", str(page)])
+        else:
+            print("请在浏览器中打开下方文件", file=sys.stderr)
+    return str(page)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1931,6 +2014,7 @@ def main():
             "health",
             "migrate",
             "install",
+            "dashboard",
             "bind",
             "detach",
             "status",
@@ -1950,9 +2034,13 @@ def main():
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--out", type=Path)
     parser.add_argument("--id")
+    parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--no-open", action="store_true")
     a = parser.parse_args()
     root = a.root.resolve()
     cmd = a.command
+    if cmd == "dashboard":
+        return dashboard(root, a.refresh, not a.no_open)
     if cmd == "install":
         require(
             not any(
@@ -1962,9 +2050,15 @@ def main():
             ),
             "安装位置已有不同版本，请选择隔离的 XDG_DATA_HOME",
         )
+        launcher = Path(os.getenv("XDG_BIN_HOME") or Path.home() / ".local/bin") / "delivery"
+        script = '#!/bin/sh\nexec python3 -B "${XDG_DATA_HOME:-$HOME/.local/share}/codex-delivery/flow.py" "$@"\n'
+        require(not launcher.is_symlink() and (not launcher.exists() or launcher.read_text() == script),
+                "已有其他 delivery 命令，未覆盖")
         HOME.mkdir(mode=0o700, parents=True, exist_ok=True)
         for name in ("flow.py", "GUIDE.md", "board.html", "maintenance.py"):
             atomic(HOME / name, Path(__file__).with_name(name).read_text())
+        atomic(launcher, script)
+        launcher.chmod(0o755)
         return str(HOME)
     if cmd in {"publish", "verify"}:
         require(a.out and a.args, "需要项目路径及 --out")
@@ -1986,7 +2080,7 @@ def main():
         if view.get("localState"):
             view["localGuide"] = (
                 "本机定位仅供核实，work/ 从仓库父目录解析。"
-                "按 target 在用户数据目录 codex-delivery/trees/<target>/evidence-index.json 查外部编号。"
+                "按编号查 .delivery/evidence/index.json。历史资料按需读取。"
             )
         else:
             view["localGuide"] = "未载入本机资料，不能推定回执齐全或继承其他人的验收。"
@@ -2040,6 +2134,11 @@ def main():
         if a.args and not a.args[0].lstrip().startswith("{"):
             return receive(root, {"out": a.args[0]})
         return receive(root, json.loads(a.args[0]) if a.args else json.load(sys.stdin))
+    if cmd == "bind":
+        require(not (root / ".codex/delivery.json").exists(), "旧绑定尚未迁移，先备份并核对")
+        ensure_ignored(root)
+    else:
+        check_layout(authority(root))
     with lock(shared(root)):
         if cmd == "detach":
             require((root / CONFIG).is_file(), "未接入")

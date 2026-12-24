@@ -157,11 +157,11 @@ class IterationContracts(unittest.TestCase):
     def test_legacy_upgrade_keeps_root_checklist(self):
         old = initialize(self.root / "legacy")
         (old / "docs/CHECKLIST.md").rename(old / "CHECKLIST.md")
-        (old / ".codex/delivery.json").unlink()
+        (old / ".delivery/project.json").unlink()
         candidate = upgrade(old, self.root / "legacy-candidate")
         self.assertEqual((old / "CHECKLIST.md").read_bytes(), (candidate / "CHECKLIST.md").read_bytes())
         self.assertFalse((candidate / "docs/CHECKLIST.md").exists())
-        self.assertFalse((candidate / ".codex/delivery.json").exists())
+        self.assertFalse((candidate / ".delivery/project.json").exists())
 
     def test_archive_migration_preserves_contents(self):
         old = initialize(self.root / "old")
