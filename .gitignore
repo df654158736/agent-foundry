@@ -4,3 +4,6 @@ __pycache__/
 .env
 .env.*
 dist/
+
+/.delivery/*
+!/.delivery/project.json

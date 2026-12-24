@@ -116,7 +116,7 @@ def publish(mode, draft=None, *, center=CENTER, entry=ENTRY, root=ROOT, read=col
                       or document.count("{{dashboard_snapshot}}") != 1):
             raise ValueError("交接草稿须保留唯一快照占位符")
         original = entry.read_bytes() if draft else None
-        binding = root / ".codex/delivery.json"
+        binding = root / ".delivery/project.json"
         if binding.is_file():
             checklist = root / json.loads(binding.read_text())["checklist"]
             if checklist.resolve() != checklist or root not in checklist.parents:
