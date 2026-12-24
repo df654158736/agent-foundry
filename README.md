@@ -15,6 +15,8 @@ Agent Foundry 帮助开发者把业务问题做成能运行、能复验的智能
 
 ## 已有项目的交付看板
 
+公共交付工具来自 [Delivery Foundry](https://github.com/df654158736/delivery-foundry)，随本仓独立发行。[同步基线](docs/adopt.md#已有项目的交付与接续)记录对应源码和测试。
+
 v0.7 新项目使用 `docs/CHECKLIST.md` 和 `.delivery/project.json`。旧项目保留现行入口。可直接使用源码命令，首次核实后按指南建立本机基线。安装不覆盖其他版本。
 
 从仓库根运行 `python3 scripts/delivery/flow.py install`。按[接入与验收指南](scripts/delivery/GUIDE.md)绑定已有项目，保留项目现行规范、验收编号和业务入口。接入后由 Codex 在决策、验证与切换时维护，日常不需要 Hook 或服务。用 `python3 scripts/delivery/flow.py status --root 项目目录` 只读检查。
@@ -124,7 +126,7 @@ uv run --locked python -m foundry compare "$BASE" "$RUN" --require-review --requ
 ## 从故障修复到能力验证
 
 - 最新智能体第一准则：真实能力边界、通用责任层、模型自主判断/表达和本层停止条件；不为金标追分打补丁。
-- 与 [AI-driven-development](https://github.com/df654158736/ai-driven-development) 通用方法组合：目标驱动、目标对齐、代码架构三项核心方法；Spec、动态 Checklist、影响面复验、归档及按风险独立评审，日常小改动不增加门禁。
+- 与 [Delivery Foundry](https://github.com/df654158736/delivery-foundry) 通用方法组合：目标驱动、目标对齐、代码架构三项核心方法；Spec、动态 Checklist、影响面复验、归档及按风险独立评审，日常小改动不增加门禁。
 - 真实链路：同时检查通过、失败、受阻和恢复，区分各独立偏差；[工具能力治理](.agents/skills/foundry-iterate/references/tool-governance.md) 指导保留/优化/合并/退役/新增。
 - 评测证据：保留冻结分和历史裁定，支持可选环境证据引用、实际 Token（未观测保留未知）、模型/工具调用关联、过程与效率独立裁定。
 - [动态用户回应与已有 Target](docs/operations.md#v02-可选证据与交互入口)：从真实上一轮答复注入已获准用户回应，记录实际发送文本；[已有项目接入](docs/adopt.md) 不强制使用内置运行时。

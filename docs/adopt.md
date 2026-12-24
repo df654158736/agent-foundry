@@ -202,7 +202,7 @@ python -m foundry --project /path/to/project quality coverage --suite tests \
 
 两份输入均为 JSON，files 是项目相对路径文件计划，nodes 是 pytest nodeid 到 passed、failed 或 skipped 的映射，status 为整批 pytest 整数退出码。基线来自独立冻结的历史执行。节点对照限于指定子树，整批失败仍阻止成功退出。当前发现与历史节点并集构成待核范围，差异可重叠。缺基线节点、退出不成功、节点缺失或异常返回非零。输出文件不覆盖，可能含参数化测试数据，留在授权目录。aligned 仅说明清单与回执对齐，版本、排除理由、业务验收均需另核。命令不执行测试正文。
 
-已有项目先按其现行 AGENTS、业务契约、Checklist 和授权行动。不要使用 init 覆盖业务目录，不使用 upgrade 迁移非 Foundry 项目。借助 [ai-driven-development](https://github.com/df654158736/ai-driven-development) 的接入方式，在自然阶段边界先复用三项核心方法和当前台账，后按需要接入真链、评测与 Reviewer。
+已有项目先按其现行 AGENTS、业务契约、Checklist 和授权行动。不要使用 init 覆盖业务目录，不使用 upgrade 迁移非 Foundry 项目。借助 [Delivery Foundry](https://github.com/df654158736/delivery-foundry) 的接入方式，在自然阶段边界先复用三项核心方法和当前台账，后按需要接入真链、评测与 Reviewer。
 
 先核实际正常入口、合法身份和范围、当前模型/工具/Skill/提示词、配置/依赖、原始交互与实际可观察证据。以一个获准任务及独立 Oracle 建立基线；不要求替换现有 Harness。继续对已通过/失败/阻塞/恢复的全过程按第一准则归因。
 
@@ -243,4 +243,4 @@ Oracle 仅在评测过程读取，不跨入口注入业务；已存在评测器�
 
 ## 已有项目的交付与接续
 
-交付工具随框架源码发行。指南见发行包 `scripts/delivery/GUIDE.md` 或安装后的 `${XDG_DATA_HOME:-$HOME/.local/share}/codex-delivery/GUIDE.md`。工具来自 AI-driven-development 的 delivery 0.7，共用同一版命令、模板和验收用例。升级时核对 flow.py、maintenance.py、board.html、GUIDE.md 和 tests/test_delivery.py，再运行接续测试。独立用户只需本发行包。问数专项仍走现行质量入口。复核配置未启用、缺轨迹、实发受限时分别注明。不要将断言引用或评分改判换算成业务通过。交付看板不覆盖私有交接快照。
+交付工具随框架源码发行。指南见发行包 `scripts/delivery/GUIDE.md` 或安装后的 `${XDG_DATA_HOME:-$HOME/.local/share}/codex-delivery/GUIDE.md`。公共交付工具以 [Delivery Foundry 的 delivery 0.7](https://github.com/df654158736/delivery-foundry/tree/ed77c9ef11fe088d977735233c4f80d9778b1cbd/delivery) 和[对应测试](https://github.com/df654158736/delivery-foundry/blob/ed77c9ef11fe088d977735233c4f80d9778b1cbd/tests/test_delivery.py) 为同步基线。升级时核对 flow.py、maintenance.py、board.html、GUIDE.md 和 tests/test_delivery.py，再运行接续测试。独立用户只需本发行包。问数专项仍走现行质量入口。复核配置未启用、缺轨迹、实发受限时分别注明。不要将断言引用或评分改判换算成业务通过。交付看板不覆盖私有交接快照。
