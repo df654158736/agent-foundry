@@ -116,7 +116,13 @@ def publish(mode, draft=None, *, center=CENTER, entry=ENTRY, root=ROOT, read=col
                       or document.count("{{dashboard_snapshot}}") != 1):
             raise ValueError("交接草稿须保留唯一快照占位符")
         original = entry.read_bytes() if draft else None
-        checklist = root / ("CHECKLIST.md" if (root / "CHECKLIST.md").exists() else ".runs/handoff/CHECKLIST.md")
+        binding = root / ".codex/delivery.json"
+        if binding.is_file():
+            checklist = root / json.loads(binding.read_text())["checklist"]
+            if checklist.resolve() != checklist or root not in checklist.parents:
+                raise ValueError("请核实业务清单绑定")
+        else:
+            checklist = root / ("CHECKLIST.md" if (root / "CHECKLIST.md").exists() else ".runs/handoff/CHECKLIST.md")
         template = root / "scripts/quality_home.html"
         text, html = checklist.read_text(), template.read_text()
         data = snapshot(read(), text)

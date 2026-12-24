@@ -13,9 +13,17 @@ Agent Foundry 帮助开发者把业务问题做成能运行、能复验的智能
 | 查看 Dashboard | [接收与核对快照](ENTRY.md#查看-dashboard)，或[只读复查多个项目](docs/adopt.md#只读复查多个项目) |
 | 升级、复核、交接 | [使用与升级](docs/operations.md) · [独立复核](docs/review.md) · [归档](docs/archive.md) |
 
+## 已有项目的交付看板
+
+v0.7 新项目使用 `docs/CHECKLIST.md` 和 `.codex/delivery.json`。旧项目保留现行入口。可直接使用源码命令，首次核实后按指南建立本机基线。安装不覆盖其他版本。
+
+从仓库根运行 `python3 scripts/delivery/flow.py install`。按[接入与验收指南](scripts/delivery/GUIDE.md)绑定已有项目，保留项目现行规范、验收编号和业务入口。接入后由 Codex 在决策、验证与切换时维护，日常不需要 Hook 或服务。用 `python3 scripts/delivery/flow.py status --root 项目目录` 只读检查。
+
+仅在获准时运行 `python3 scripts/delivery/flow.py publish 项目目录 另一项目目录 --out /本机输出目录/dashboard.html`，将 publish 换成 verify 可核对快照。可只传一个项目。页面离线运行，粘贴指令到 Codex 才由执行端核实。源文件、用户级基线、原始证据和已生成页面不进发行包。
+
 ## 组件与边界
 
-业务项目维护 `SPEC.md` 和 `CHECKLIST.md`。运行时执行工具和模型调用，评测器用冻结的用例和独立依据核验交付。开发者据此复查失败、调整实现并保留前后证据。AgentGauge 提供独立的评测和记录组件，Dashboard 汇总交付风险与待办。测试回执通过只证明已登记的范围，业务验收还要检查真实入口和独立证据。
+业务项目维护 `SPEC.md` 和 `docs/CHECKLIST.md`。运行时执行工具和模型调用，评测器用冻结的用例和独立依据核验交付。开发者据此复查失败、调整实现并保留前后证据。AgentGauge 提供独立的评测和记录组件，Dashboard 汇总交付风险与待办。测试回执通过只证明已登记的范围，业务验收还要检查真实入口和独立证据。
 
 GitHub 仓库含框架、同仓 Gauge 和交接工具。源码发行 ZIP 面向框架使用者，Gauge 完整源码请从 GitHub 获取。私有清单、历史快照、账号和凭据均不随发行包提供。
 
@@ -44,7 +52,7 @@ uv run --locked python -m foundry eval --fixture
 在同一项目和登记环境下执行 `quality verify` 时，命令会自动复查已登记范围的最新 pytest 回执。输出中的 `pytest` 给出范围、证据和状态，只有该范围通过且原有评测检查通过才返回成功。未登记项目沿用原流程。其他环境或范围的回执需分别核对。
 
 1. 读取 AGENTS.md 和 docs/constitution.md，核对当前目录、Git 分支、未提交改动及授权。发行源码有 templates/，从这里执行 init。已有 business/ 的项目直接在原项目工作。外部系统按 docs/adopt.md 在独立评测目录适配，禁止覆盖原项目。
-2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。CHECKLIST.md 是唯一活动台账。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
+2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。docs/CHECKLIST.md 是唯一活动台账。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
 3. 记录本次影响范围和停止条件。先在原版本走正常入口复现，再补反例和允许的变体。冻结原问、前置、身份、数据、模型、预算、预期和判据。开发、真实调用、写入、发布分别核对授权。项目 Python 扩展只在可信目录执行。凭据从环境注入。
 4. 在首个违约层修改，跑项目自己的模块与集成测试，再按下文校验。发现契约冲突或缺少授权时只停受影响的步骤，继续独立验证。日常文档修正按影响范围验证，无需生成空任务。
 
@@ -132,7 +140,7 @@ uv run --locked python -m foundry compare "$BASE" "$RUN" --require-review --requ
 | business/system.md、tools.py、skills/ | 用户能使用的业务智能体 |
 | SPEC.md、evals/cases.json、evals/oracle.py | 业务契约、冻结场景和独立判据 |
 | AGENTS.md、.agents/skills/、.codex/agents/ | Codex 入口、开发方法与项目级 reviewer |
-| CHECKLIST.md、.runs/ | 接续工作、复查原始失败和候选证据 |
+| docs/CHECKLIST.md、.runs/ | 接续工作、复查原始失败和候选证据 |
 | foundry-release.json、uv.lock | 初始化时写入的框架版本与摘要、环境依赖 |
 
 ## Codex 如何自检和修复

@@ -240,3 +240,7 @@ business 摘要冒充真实目标版本；用 --context 提供有依据的声明
 Oracle 仅在评测过程读取，不跨入口注入业务；已存在评测器可以通过 assess 适配，
 不得修改冻结原题、原评分或为题目设计生产逻辑。先验正常入口、失败反例、动态澄清及
 缺证据路径。既有项目无需依赖 Foundry 内置运行时或复制其全套源码。
+
+## 已有项目的交付与接续
+
+交付工具随框架源码发行。指南见发行包 `scripts/delivery/GUIDE.md` 或安装后的 `${XDG_DATA_HOME:-$HOME/.local/share}/codex-delivery/GUIDE.md`。工具来自 AI-driven-development 的 delivery 0.7，共用同一版命令、模板和验收用例。升级时核对 flow.py、maintenance.py、board.html、GUIDE.md 和 tests/test_delivery.py，再运行接续测试。独立用户只需本发行包。问数专项仍走现行质量入口。复核配置未启用、缺轨迹、实发受限时分别注明。不要将断言引用或评分改判换算成业务通过。交付看板不覆盖私有交接快照。
