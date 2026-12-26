@@ -8,6 +8,7 @@ from foundry.evaluation import run, compare, cases
 from foundry.project import initialize, upgrade
 from foundry.provenance import resource_summary
 from foundry.review import complete_run, record, latest, accepted
+from scripts.prove_iteration import demonstrate
 
 
 class IterationContracts(unittest.TestCase):
@@ -22,6 +23,9 @@ class IterationContracts(unittest.TestCase):
                                  "model_config": "fixture", "dependencies": "local",
                                  "budget": "fixed"}))
         return p
+
+    def test_documented_fault_injection(self):
+        demonstrate(self.root)
 
     def test_dynamic_reply_real_graph_and_declared_context(self):
         root = initialize(self.root / "agent", example=True)
@@ -163,6 +167,21 @@ class IterationContracts(unittest.TestCase):
         self.assertFalse((candidate / "docs/CHECKLIST.md").exists())
         self.assertFalse((candidate / ".delivery/project.json").exists())
 
+    def test_upgrade_does_not_copy_personal_binding_to_shared_candidate(self):
+        old = initialize(self.root / "personal")
+        config = old / ".delivery/project.json"
+        binding = dict(json.loads(config.read_text()), mode="personal",
+                       checklist=".delivery/CHECKLIST.md", workspaceId="ab" * 10)
+        config.write_text(json.dumps(binding))
+        ledger = old / binding["checklist"]
+        ledger.write_text("private progress")
+        target = self.root / "candidate"
+        with self.assertRaisesRegex(ValueError, "个人"):
+            upgrade(old, target)
+        self.assertFalse(target.exists())
+        self.assertEqual(json.loads(config.read_text()), binding)
+        self.assertEqual(ledger.read_text(), "private progress")
+
     def test_archive_migration_preserves_contents(self):
         old = initialize(self.root / "old")
         archive = old / "archive"
@@ -171,6 +190,8 @@ class IterationContracts(unittest.TestCase):
         checklist = old / "docs/CHECKLIST.md"
         checklist.write_text("Original failed criterion must stay")
         candidate = upgrade(old, self.root / "candidate")
+        self.assertEqual((candidate / ".delivery/project.json").read_bytes(),
+                         (old / ".delivery/project.json").read_bytes())
         self.assertEqual((candidate / "archive/README.md").read_bytes(), (archive / "README.md").read_bytes())
         self.assertEqual((candidate / "docs/CHECKLIST.md").read_bytes(), checklist.read_bytes())
 

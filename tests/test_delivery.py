@@ -11,14 +11,30 @@ from pathlib import Path
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parents[1]
-TOOL = HERE / "delivery"
-if not TOOL.exists():
-    TOOL = HERE / "scripts/delivery"
-sys.path.insert(0, str(TOOL))
-import flow
 
 
 class Delivery(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """Exercise the installed Agent runtime, isolated from the developer's CLI."""
+        global TOOL, flow
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        home = Path(tmp.name)
+        data = home / "data"
+        result = subprocess.run(
+            [sys.executable, "-IB", str(HERE / "scripts/delivery/flow.py"), "install"],
+            env=dict(HOME=str(home), XDG_DATA_HOME=str(data), XDG_BIN_HOME=str(home / "bin"),
+                     PATH=os.environ["PATH"]),
+            check=True, capture_output=True, text=True,
+        )
+        TOOL = data / "codex-delivery/agent" / json.loads(result.stdout)["version"]
+        cls.enterClassContext(patch.object(sys, "path", [str(TOOL), *sys.path]))
+        cls.enterClassContext(patch.dict(sys.modules))
+        for name in ("flow", "maintenance"):
+            sys.modules.pop(name, None)
+        import flow
+
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
@@ -30,7 +46,7 @@ class Delivery(unittest.TestCase):
             "project": "Test",
             "goal": "Goal",
             "scope": "local",
-            "framework": "test",
+            "framework": "Agent Foundry",
             "limits": ["limit"],
             "specs": ["SPEC.md"],
             "checklist": "LIST.md",

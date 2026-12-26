@@ -29,6 +29,9 @@ def initialize(target, example=False, *, frontend=False):
     try:
         for name in CORE:
             copy_item(ROOT / name, target / name)
+        # Only the framework ships ENTRY.md, AgentGauge and the publishing scripts.
+        rules = (ROOT / "AGENTS.md").read_text().split("\n## 业务项目\n", 1)[1]
+        (target / "AGENTS.md").write_text("# Agent Foundry · 业务项目\n" + rules)
         manual = (ROOT / "README.md").read_text().split("## 智能体接手与验收手册", 1)[1]
         (target / "docs/quality.md").write_text("# 智能体接手与验收手册" + manual.split("\n## ", 1)[0])
         if frontend:
@@ -138,6 +141,9 @@ def upgrade(source, destination, *, frontend=False):
         path = source / name
         if not path.exists() or any(p.is_symlink() for p in [path, *path.rglob("*")]):
             raise ValueError(f"缺少业务资产或含外部符号链接：{name}")
+    # The shared candidate would track this binding without its private ledger.
+    if not legacy and json.loads((source / ".delivery/project.json").read_text()).get("mode") == "personal":
+        raise ValueError("个人绑定和本机清单需一起迁移。请先备份并核对迁移范围，再在独立副本中升级。")
     has_frontend = ".agents/skills/web-design-guidelines/SKILL.md" in manifest["files"]
     initialize(destination, frontend=frontend or has_frontend)
     try:

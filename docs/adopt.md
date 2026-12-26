@@ -243,4 +243,25 @@ Oracle 仅在评测过程读取，不跨入口注入业务；已存在评测器�
 
 ## 已有项目的交付与接续
 
-交付工具随框架源码发行。指南见发行包 `scripts/delivery/GUIDE.md` 或安装后的 `${XDG_DATA_HOME:-$HOME/.local/share}/codex-delivery/GUIDE.md`。公共交付工具以 [Delivery Foundry 的 delivery 0.7](https://github.com/df654158736/delivery-foundry/tree/ed77c9ef11fe088d977735233c4f80d9778b1cbd/delivery) 和[对应测试](https://github.com/df654158736/delivery-foundry/blob/ed77c9ef11fe088d977735233c4f80d9778b1cbd/tests/test_delivery.py) 为同步基线。升级时核对 flow.py、maintenance.py、board.html、GUIDE.md 和 tests/test_delivery.py，再运行接续测试。独立用户只需本发行包。问数专项仍走现行质量入口。复核配置未启用、缺轨迹、实发受限时分别注明。不要将断言引用或评分改判换算成业务通过。交付看板不覆盖私有交接快照。
+先确认当前目录是框架发行目录还是业务项目。发行目录包含 `scripts/delivery/GUIDE.md`、安装程序和锁定的离线包。生成的业务项目只保留项目绑定和业务资产。安装、隔离旧入口、升级和回退的命令见发行目录的上述指南。
+
+### 选择现行清单
+
+| 项目 | 接续依据 | Git 范围 |
+| --- | --- | --- |
+| `foundry init` 生成的共享项目 | `SPEC.md`、`docs/CHECKLIST.md` 和项目规则 | `.delivery/` 下只共享 `project.json` |
+| 已迁移的个人项目 | `.delivery/CHECKLIST.md` 和原有工程验收依据 | 整个 `.delivery/` 保留在本机 |
+| 旧项目或其他框架的项目 | 沿用原清单和当前工具 | 保持现有规则，先备份并核对迁移范围 |
+
+不要在同一检出目录用个人绑定覆盖 Git 已跟踪的共享绑定。切换前在独立副本核对项目身份、验收编号、历史失败和证据映射，取得授权后再迁移。
+
+### 首次绑定与日常使用
+
+在已生成共享绑定的业务项目根目录运行 `delivery --version` 和 `delivery guide`。确认 `framework` 为 `agent`，逐项核对 `.delivery/project.json` 中的项目、目标、规范和清单。仅在首次获准建立本机基线时执行下列命令。
+
+```bash
+delivery bind < .delivery/project.json
+delivery status
+```
+
+已有绑定的项目直接运行 `delivery status`。需要看板时运行 `delivery dashboard --no-open`，再用 `delivery verify . --out .delivery/dashboard/index.html` 核对已有快照。个人模式的管理入口与备份要求见 `delivery guide`。原始运行、业务交付和独立评测仍由项目原入口管理。测试回执、离线改判和业务验收分别记录。

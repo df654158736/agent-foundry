@@ -22,6 +22,10 @@ bash gauge/ci/guards.sh
 
 第二条只核对既有记录，新机可能尚无记录。第三条运行离线检查并产生新记录。不要使用旧交接包中的同名副本。
 
+## 核对随附的交付工具
+
+从源码或解压后的发行目录运行 `python3 scripts/delivery/flow.py check`，对照[版本锁](scripts/delivery/core.lock.json)核实版本和摘要。只运行示例或接收私有快照可跳过安装。接续业务项目时按[离线安装指南](scripts/delivery/GUIDE.md)安装，再进入项目核对 `delivery --version` 和 `delivery status`。首次绑定与个人资料隔离见[接入指南](docs/adopt.md#已有项目的交付与接续)。
+
 ## 恢复私有材料
 
 只接收用户指定的可信来源。没有私有包时可完成上述源码测试，明确报告未验证的快照与业务证据。已有 `.runs/handoff` 时先核对原件，不覆盖。需要接收另一份资料时用独立检出。
