@@ -10,4 +10,6 @@
 
 ## 项目看板
 
-在已接入项目根目录执行 `delivery dashboard`。首次生成或刷新用 `delivery dashboard --refresh`，离线打开 `.delivery/dashboard/index.html`。仅共享 `.delivery/project.json`。常规搜索、上下文收集和文档扫描排除其余本机资料，仅按任务查指定索引或原件。
+仅在需要跟踪交付时安装。回到 Agent Foundry 发行目录，按 `scripts/delivery/GUIDE.md` 校验并安装离线包。再回到本项目运行 `delivery --version`，确认 `framework` 为 `agent`。
+
+按[接入指南](docs/adopt.md#已有项目的交付与接续)核对清单并完成首次绑定。后续运行 `delivery status` 查看进度。运行 `delivery dashboard --no-open` 生成或核对本机看板，打开 `.delivery/dashboard/index.html`。默认共享项目只提交 `.delivery/project.json`，个人模式下整个 `.delivery/` 都留在本机。

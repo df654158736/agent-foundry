@@ -1,10 +1,14 @@
 # Agent Foundry · Codex 入口
 
-从 GitHub 接手框架时先读根目录 [ENTRY.md](ENTRY.md)，保留当前 Git 远端和未提交改动。业务项目按下方业务规则接续。有 .delivery/project.json 时按绑定和项目原件接续，使用 flow.py status 自检，首次 bind 前核实来源。旧项目仍按原绑定，未经授权不迁移。框架私有清单在 `.runs/handoff/CHECKLIST.md`，接收前先核实是否存在。接手仅核对已接收快照，普通对话、保存、恢复和测试不发布 Dashboard。仅用户主动要求更新或明确交出时，按入口执行发布脚本。
+从 GitHub 接手框架时先读根目录 [ENTRY.md](ENTRY.md)，保留当前 Git 远端和未提交改动。业务项目按下方业务规则接续。有 .delivery/project.json 时按绑定和项目原件接续，使用已安装的 `delivery status` 自检，首次 bind 前核实来源。旧项目仍按原绑定，未经授权不迁移。框架私有清单在 `.runs/handoff/CHECKLIST.md`，接收前先核实是否存在。接手仅核对已接收快照，普通对话、保存、恢复和测试不发布 Dashboard。仅用户主动要求更新或明确交出时，按入口执行发布脚本。
 
 涉及同仓 AgentGauge 时读 `gauge/README.md`，先运行 `bash gauge/ci/guards.sh --resume` 核对最近回执，变更后再运行完整检查。交付文档改动时运行 `uv run --frozen python -m unittest discover -s tests -p test_documentation.py`，同时核对实际命令与适用范围。
 
-接手先读发行 README.md 中的「智能体接手与验收手册」。生成的业务项目读 docs/quality.md。已接入 evals/quality.json 的项目按手册运行 quality check、impact、scorer、verify，保留失败、未验项和真实证据。没有 Git 历史时做全量回归。
+接手框架先读发行 README.md 中的「智能体接手与验收手册」。
+
+## 业务项目
+
+生成的业务项目先读 `docs/quality.md`。已接入 evals/quality.json 的项目按手册运行 quality check、impact、scorer、verify，保留失败、未验项和真实证据。没有 Git 历史时做全量回归。
 
 目标是帮助开发者快速、高效、高质量地交付一个新场景的业务智能体。以真实用户任务的结果、完成时间和返工判断设计价值。
 
@@ -21,4 +25,4 @@
 
 ## 项目看板
 
-在已接入项目根目录执行 `delivery dashboard`。首次生成或刷新用 `delivery dashboard --refresh`，离线打开 `.delivery/dashboard/index.html`。仅共享 `.delivery/project.json`。常规搜索、上下文收集和文档扫描排除其余本机资料，仅按任务查指定索引或原件。
+业务项目按 [接入指南](docs/adopt.md#已有项目的交付与接续) 和 `delivery guide` 核对框架归属与原件。首次绑定前核实来源，已有绑定先运行 `delivery status`，未经授权不迁移。共享模式只共享 `.delivery/project.json`，个人模式整个 `.delivery/` 均留在本机。常规检索跳过本机资料，按任务读取指定原件。获准生成项目看板时用 `delivery dashboard --no-open`，核对过期原因后用 `--refresh` 刷新。普通对话、保存、恢复和测试不发布看板。

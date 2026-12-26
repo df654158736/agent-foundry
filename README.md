@@ -10,18 +10,20 @@ Agent Foundry 帮助开发者把业务问题做成能运行、能复验的智能
 | 新建业务智能体 | [开发自己的智能体](#开发自己的智能体)，在独立目录维护业务工具、Skill 和验收清单 |
 | 接入已有项目 | [接入指南](docs/adopt.md)，沿用原有运行时，按需接入评测、pytest 和回执 |
 | 维护 AgentGauge | [同仓模块](gauge/README.md)，核心包与记录器使用独立环境 |
-| 查看 Dashboard | [接收与核对快照](ENTRY.md#查看-dashboard)，或[只读复查多个项目](docs/adopt.md#只读复查多个项目) |
+| 接续业务项目 | [安装交付工具与查看项目看板](#项目交付与接续) |
+| 查看框架 Dashboard | [接收与核对快照](ENTRY.md#查看-dashboard)，或[只读复查多个项目](docs/adopt.md#只读复查多个项目) |
 | 升级、复核、交接 | [使用与升级](docs/operations.md) · [独立复核](docs/review.md) · [归档](docs/archive.md) |
 
-## 已有项目的交付看板
+## 项目交付与接续
 
-公共交付工具来自 [Delivery Foundry](https://github.com/df654158736/delivery-foundry)，随本仓独立发行。[同步基线](docs/adopt.md#已有项目的交付与接续)记录对应源码和测试。
+只想跑通示例，可以直接看[第一次使用](#第一次使用)。需要跟踪验收进度时，再安装随发行包提供的 [Delivery Foundry](https://github.com/df654158736/delivery-foundry) 工具。工具版本和 SHA-256 见[版本锁](scripts/delivery/core.lock.json)，与 Agent Foundry 的发行版本分别管理。
 
-v0.7 新项目使用 `docs/CHECKLIST.md` 和 `.delivery/project.json`。旧项目保留现行入口。可直接使用源码命令，首次核实后按指南建立本机基线。安装不覆盖其他版本。
+1. 在框架源码或解压后的发行目录运行 `python3 scripts/delivery/flow.py check`。该命令只校验随附的离线包。
+2. 按[安装指南](scripts/delivery/GUIDE.md)安装工具。在业务项目根目录运行 `delivery --version`，确认 `framework` 为 `agent`。
+3. 首次接入先核对项目规范、清单和授权，再按[接入指南](docs/adopt.md#已有项目的交付与接续)绑定。已接入项目直接用 `delivery status` 查看当前状态。
+4. 要生成本机看板时运行 `delivery dashboard --no-open`。打开 `.delivery/dashboard/index.html`。已有快照过期时先核实变更，再用 `delivery dashboard --refresh --no-open` 刷新。
 
-从仓库根运行 `python3 scripts/delivery/flow.py install`。按[接入与验收指南](scripts/delivery/GUIDE.md)绑定已有项目，保留项目现行规范、验收编号和业务入口。接入后由 Codex 在决策、验证与切换时维护，日常不需要 Hook 或服务。用 `python3 scripts/delivery/flow.py status --root 项目目录` 只读检查。
-
-仅在获准时运行 `python3 scripts/delivery/flow.py publish 项目目录 --out 项目目录/.delivery/dashboard/index.html`，将 publish 换成 verify 可核对快照。每次只处理一个项目。页面离线运行，粘贴指令到 Codex 才由执行端核实。源文件、用户级基线、原始证据和已生成页面不进发行包。
+项目看板只展示当前项目的交付记录。框架维护者接收的私有 [Dashboard 快照](ENTRY.md#查看-dashboard) 有独立的核对与发布流程。
 
 ## 组件与边界
 
@@ -54,7 +56,7 @@ uv run --locked python -m foundry eval --fixture
 在同一项目和登记环境下执行 `quality verify` 时，命令会自动复查已登记范围的最新 pytest 回执。输出中的 `pytest` 给出范围、证据和状态，只有该范围通过且原有评测检查通过才返回成功。未登记项目沿用原流程。其他环境或范围的回执需分别核对。
 
 1. 读取 AGENTS.md 和 docs/constitution.md，核对当前目录、Git 分支、未提交改动及授权。发行源码有 templates/，从这里执行 init。已有 business/ 的项目直接在原项目工作。外部系统按 docs/adopt.md 在独立评测目录适配，禁止覆盖原项目。
-2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。docs/CHECKLIST.md 是唯一活动台账。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
+2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。新项目默认使用 docs/CHECKLIST.md。已有项目按现行绑定定位清单，个人模式按 .delivery/CHECKLIST.md 接续，保留原工程验收依据。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
 3. 记录本次影响范围和停止条件。先在原版本走正常入口复现，再补反例和允许的变体。冻结原问、前置、身份、数据、模型、预算、预期和判据。开发、真实调用、写入、发布分别核对授权。项目 Python 扩展只在可信目录执行。凭据从环境注入。
 4. 在首个违约层修改，跑项目自己的模块与集成测试，再按下文校验。发现契约冲突或缺少授权时只停受影响的步骤，继续独立验证。日常文档修正按影响范围验证，无需生成空任务。
 
@@ -163,7 +165,7 @@ uv run --locked python -m foundry compare "$BASE" "$RUN" --require-review --requ
 
 ## 验收、发行与升级
 
-在发行源码根目录运行：
+在发行源码根目录运行以下命令。打包前会核对离线工具的版本、文件清单和摘要。
 
 ```bash
 uv run --frozen --with pytest python -m pytest -q tests
@@ -181,7 +183,3 @@ uv run --locked python scripts/package_release.py
 **历史验证（v0.2.0）**　 12 项回归通过；真实 v0.1.4 生成的业务包并行升级后，原 Checklist 与用例逐字节一致，两题受控模型 pass → pass；故障注入原题 fail → pass、相邻 pass → pass；外部 Target 的动态澄清及缺内部观测反例已验证；离线锁校验、独立开工与交付复核通过。
 
 **验证边界：** 发行回归和受控模型的多轮/故障、独立裁定、并行升级只证明相应工程契约；真实模型稳定性、实际业务数据/授权、Codex Hook 信任及跨项目净收益仍需按具体业务验证；完整发行效果尚需独立开发者在干净宿主使用获准的真实模型完成未见业务场景。不以合成结果宣称真实业务验收。
-
-## 项目看板
-
-在已接入项目根目录执行 `delivery dashboard`。首次生成或刷新用 `delivery dashboard --refresh`，离线打开 `.delivery/dashboard/index.html`。仅共享 `.delivery/project.json`。常规搜索、上下文收集和文档扫描排除其余本机资料，仅按任务查指定索引或原件。

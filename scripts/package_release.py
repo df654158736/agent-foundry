@@ -1,6 +1,7 @@
 """Build a reproducible source distribution from an explicit allowlist."""
 import hashlib
 from pathlib import Path
+import subprocess
 import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -11,6 +12,8 @@ from foundry.project import CORE
 
 
 def build(destination):
+    subprocess.run([sys.executable, "-IB", str(ROOT / "scripts/delivery/flow.py"), "check"],
+                   check=True, stdout=subprocess.DEVNULL)
     destination.mkdir(exist_ok=True, parents=True)
     name = f"agent-foundry-{__version__}"
     archive = destination / (name + ".zip")
