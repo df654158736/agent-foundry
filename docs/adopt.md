@@ -243,25 +243,37 @@ Oracle 仅在评测过程读取，不跨入口注入业务；已存在评测器�
 
 ## 已有项目的交付与接续
 
-先确认当前目录是框架发行目录还是业务项目。发行目录包含 `scripts/delivery/GUIDE.md`、安装程序和锁定的离线包。生成的业务项目只保留项目绑定和业务资产。安装、隔离旧入口、升级和回退的命令见发行目录的上述指南。
+在业务工作树根核对 AGENTS.md、当前分支、未提交修改和授权。若需要安装工具，回到 Agent Foundry 源码或解压后的发行目录，按 `scripts/delivery/GUIDE.md` 安装。业务项目无需复制安装包。返回业务仓运行 `delivery --version`，确认 `framework` 为 `agent`。
 
 ### 选择现行清单
 
-| 项目 | 接续依据 | Git 范围 |
-| --- | --- | --- |
-| `foundry init` 生成的共享项目 | `SPEC.md`、`docs/CHECKLIST.md` 和项目规则 | `.delivery/` 下只共享 `project.json` |
-| 已迁移的个人项目 | `.delivery/CHECKLIST.md` 和原有工程验收依据 | 整个 `.delivery/` 保留在本机 |
-| 旧项目或其他框架的项目 | 沿用原清单和当前工具 | 保持现有规则，先备份并核对迁移范围 |
+运行 `git rev-parse --path-format=absolute --git-common-dir`。普通 Git 工作树返回的 `.git` 目录所在父目录就是主工作目录。分支名不决定资料归属。核对主工作目录中的配置。
 
-不要在同一检出目录用个人绑定覆盖 Git 已跟踪的共享绑定。切换前在独立副本核对项目身份、验收编号、历史失败和证据映射，取得授权后再迁移。
+| 配置 | 接续依据 | 入口 |
+| --- | --- | --- |
+| 团队 `.delivery/project.json` | `SPEC.md`、`docs/CHECKLIST.md` 或映射指定的原件 | `delivery status` |
+| 个人 `.delivery/project.local.json` 或未跟踪且指定个人模式的 `project.json` | `.delivery/CHECKLIST.md` 索引、需求目录中的规格和清单、工程验收依据 | `delivery check --brief` |
+| 无绑定 | 项目自有规范、活动清单及实际证据 | 按项目规则继续，接入前确认资料归属 |
+
+个人配置优先，两份配置共存时须属于同一框架。只有团队 `.delivery/project.json` 可以由 Git 跟踪。克隆仓库不会恢复个人资料、历史会话或授权。换机时先停止写入，核对并恢复可信备份，保留工作区标识。遇到资料缺失或框架冲突时先查明原因，不覆盖原件。
 
 ### 首次绑定与日常使用
 
-在已生成共享绑定的业务项目根目录运行 `delivery --version` 和 `delivery guide`。确认 `framework` 为 `agent`，逐项核对 `.delivery/project.json` 中的项目、目标、规范和清单。仅在首次获准建立本机基线时执行下列命令。
+新建或首次克隆的共享项目，核对配置里的目标、规范、清单和授权后，在主仓建立本机基线。
 
 ```bash
 delivery bind < .delivery/project.json
 delivery status
 ```
 
-已有绑定的项目直接运行 `delivery status`。需要看板时运行 `delivery dashboard --no-open`，再用 `delivery verify . --out .delivery/dashboard/index.html` 核对已有快照。个人模式的管理入口与备份要求见 `delivery guide`。原始运行、业务交付和独立评测仍由项目原入口管理。测试回执、离线改判和业务验收分别记录。
+个人项目先按 `delivery guide` 准备个人配置、索引和需求原件。使用个人配置首次绑定时运行 `delivery bind < .delivery/project.local.json`。已有基线直接接续。关联工作树无需重绑，不复制个人目录。
+
+- 查看个人需求用 `delivery next --id R03 --brief`，明确接手时换用 `--resume`，以实际编号替换 R03。关联会话只用于定位。
+- 在执行树运行 `delivery update R03` 获取原件和 revision，按实际成果写回。并发更新同一需求时先复读并合入差异。保留原始失败、修复结果、未验证条件和实际被测版本。
+- 共享看板用 `delivery dashboard --no-open` 生成，来源变化后核实并加 `--refresh`。个人工作台首次在主仓运行 `delivery manage enable`，随后用 `delivery dashboard` 打开。本机入口含私有资料，不上传、不转发。
+
+### 交付判断
+
+按独立用户结果拆分核心业务验收，技术验证和专项场景单列。已有混合主项保留编号和历史证据，按 `delivery guide` 中的分项结果说明整理。核实环境、身份、版本、条件和判据后复用有效证据。分项确认、原主项和整体签收分别记录。任何类别的未达标或待取舍都保留阻塞。
+
+工程测试、真实运行、轨迹评分与业务验收分别取证。质量检查沿用项目原入口。需要额外授权、投入或改变范围时，主动说明实际影响、建议、代价、剩余风险和可推进的阶段，由负责人决定。已明确的决定不重复询问。

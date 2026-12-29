@@ -1,6 +1,6 @@
 # Agent Foundry · Codex 入口
 
-从 GitHub 接手框架时先读根目录 [ENTRY.md](ENTRY.md)，保留当前 Git 远端和未提交改动。业务项目按下方业务规则接续。有 .delivery/project.json 时按绑定和项目原件接续，使用已安装的 `delivery status` 自检，首次 bind 前核实来源。旧项目仍按原绑定，未经授权不迁移。框架私有清单在 `.runs/handoff/CHECKLIST.md`，接收前先核实是否存在。接手仅核对已接收快照，普通对话、保存、恢复和测试不发布 Dashboard。仅用户主动要求更新或明确交出时，按入口执行发布脚本。
+从 GitHub 接手框架时先读根目录 [ENTRY.md](ENTRY.md)，保留当前 Git 远端和未提交改动。业务项目按下方业务规则接续。已有项目保留实际绑定和原件，未经授权不迁移。框架私有清单在 `.runs/handoff/CHECKLIST.md`，接收前先核实是否存在。接手仅核对已接收快照，普通对话、保存、恢复和测试不发布 Dashboard。仅用户主动要求更新或明确交出时，按入口执行发布脚本。
 
 涉及同仓 AgentGauge 时读 `gauge/README.md`，先运行 `bash gauge/ci/guards.sh --resume` 核对最近回执，变更后再运行完整检查。交付文档改动时运行 `uv run --frozen python -m unittest discover -s tests -p test_documentation.py`，同时核对实际命令与适用范围。
 
@@ -25,4 +25,8 @@
 
 ## 项目看板
 
-业务项目按 [接入指南](docs/adopt.md#已有项目的交付与接续) 和 `delivery guide` 核对框架归属与原件。首次绑定前核实来源，已有绑定先运行 `delivery status`，未经授权不迁移。共享模式只共享 `.delivery/project.json`，个人模式整个 `.delivery/` 均留在本机。常规检索跳过本机资料，按任务读取指定原件。获准生成项目看板时用 `delivery dashboard --no-open`，核对过期原因后用 `--refresh` 刷新。普通对话、保存、恢复和测试不发布看板。
+按[接入指南](docs/adopt.md#已有项目的交付与接续)核对主工作目录、框架归属与原件。首次绑定需核实来源和授权。关联工作树共用主仓资料，在当前树核对代码、执行验证。常规检索跳过本机私有目录。
+
+- 共享模式运行 `delivery status`，以项目 Spec 和活动清单为准。
+- 个人模式按项目规则运行 `delivery check --brief`。查看指定需求用 `delivery next --id R03 --brief`，明确接手换用 `--resume`，将 R03 换成实际编号。更新前读取目标需求的 revision，发生冲突先复读差异。
+- `.delivery/` 下只有团队 `project.json` 可随 Git 共享。个人 `project.local.json`、会话、证据和看板保留在本机。仅按授权生成或刷新看板。

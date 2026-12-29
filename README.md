@@ -20,8 +20,8 @@ Agent Foundry 帮助开发者把业务问题做成能运行、能复验的智能
 
 1. 在框架源码或解压后的发行目录运行 `python3 scripts/delivery/flow.py check`。该命令只校验随附的离线包。
 2. 按[安装指南](scripts/delivery/GUIDE.md)安装工具。在业务项目根目录运行 `delivery --version`，确认 `framework` 为 `agent`。
-3. 首次接入先核对项目规范、清单和授权，再按[接入指南](docs/adopt.md#已有项目的交付与接续)绑定。已接入项目直接用 `delivery status` 查看当前状态。
-4. 要生成本机看板时运行 `delivery dashboard --no-open`。打开 `.delivery/dashboard/index.html`。已有快照过期时先核实变更，再用 `delivery dashboard --refresh --no-open` 刷新。
+3. 按[接入指南](docs/adopt.md#已有项目的交付与接续)核对主工作目录和资料归属。共享项目运行 `delivery status`，个人项目按规则运行 `delivery check --brief`。首次建立本机基线前核实原件和授权。
+4. 共享项目用 `delivery dashboard --no-open` 生成或核对离线快照。个人项目在主仓首次运行 `delivery manage enable` 启用本机工作台。看板入口均为 `.delivery/dashboard/index.html`。
 
 项目看板只展示当前项目的交付记录。框架维护者接收的私有 [Dashboard 快照](ENTRY.md#查看-dashboard) 有独立的核对与发布流程。
 

@@ -24,7 +24,7 @@ bash gauge/ci/guards.sh
 
 ## 核对随附的交付工具
 
-从源码或解压后的发行目录运行 `python3 scripts/delivery/flow.py check`，对照[版本锁](scripts/delivery/core.lock.json)核实版本和摘要。只运行示例或接收私有快照可跳过安装。接续业务项目时按[离线安装指南](scripts/delivery/GUIDE.md)安装，再进入项目核对 `delivery --version` 和 `delivery status`。首次绑定与个人资料隔离见[接入指南](docs/adopt.md#已有项目的交付与接续)。
+从源码或解压后的发行目录运行 `python3 scripts/delivery/flow.py check`，对照[版本锁](scripts/delivery/core.lock.json)核实版本和摘要。仅运行示例或接收私有快照可跳过安装。接续业务项目按[安装指南](scripts/delivery/GUIDE.md)准备工具，在业务仓核对 `delivery --version`。按[接入指南](docs/adopt.md#已有项目的交付与接续)选择共享或个人入口，在实际工作树执行任务。
 
 ## 恢复私有材料
 
