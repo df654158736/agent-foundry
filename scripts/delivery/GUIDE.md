@@ -22,6 +22,10 @@ export PATH="${XDG_BIN_HOME:-$HOME/.local/bin}:$PATH"
 
 ## 个人工作台
 
+在原会话调用 `$delivery-new`。用 `delivery new` 预览活动需求和填写结构，核对重叠范围后用 `delivery new --apply` 提交。每个用户目标写一次现状、期望和可独立验收的场景。系统生成需求卡和验收清单。场景示例按需提供，不能代替证据。具体字段见 `delivery guide`。
+
+在「需求概览」按目标查看验收、阶段和证据。需要负责人取舍的问题用 `choices` 写明建议、理由和影响，待查事实写入 Spec 的「待核对」。选择阶段可查明细，点击「需求概览」返回。浏览不改变实际进度。
+
 按需求编号接续。先读本次范围、未证条件和原始失败，按实际授权补齐缺口。复用同版证据前核实身份、环境、条件和判据。核心业务、技术验证、专项场景分别核对。样本结论仅适用于已验证范围。
 
 能力矩阵读取工程行为表与能力表，按表头展示核对条件、验证方式和可选的补充断言、本地断言范围、尚不能证明的条件。缺引用按主引用统计，未证条件可单独筛选。其他可在本机展示的列用 `.delivery/reference/agent.json` 的 `displayColumns` 声明表头列表。资料映射展示脱敏基线。质量检查、金标评测和真实业务验收各用自己的证据。
@@ -36,6 +40,6 @@ export PATH="${XDG_BIN_HOME:-$HOME/.local/bin}:$PATH"
 
 ## 升级与回退
 
-在新发行目录运行 `python3 scripts/delivery/flow.py install --upgrade`。存在上一版本时可运行 `python3 scripts/delivery/flow.py rollback`。这两个命令只切换 Agent 版工具，不迁移项目，回退前要核对资料格式和备份。切换后在业务项目中复查版本、状态和已有快照。
+独立安装时，在发行目录运行 `python3 scripts/delivery/flow.py install --upgrade`。维护机配置了 `sync-upgrade.json` 时，从 Delivery Foundry 源码根目录运行 `python3 -B delivery/flow.py install --upgrade`，同步核对两个运行时和离线包。存在上一版本时可运行 `python3 scripts/delivery/flow.py rollback`。回退只切换 Agent 版工具，不迁移项目，回退前要核对资料格式和备份。切换后在业务项目中复查版本、状态和已有快照。
 
 维护者从 [Delivery Foundry](https://github.com/df654158736/delivery-foundry) 的可信发布版本取得 `core.zip` 和 `core.lock.json`，核对源码复建结果与摘要后一起替换。不要直接编辑压缩包。运行 `python3 scripts/delivery/flow.py check` 和 `uv run --frozen python -m unittest discover -s tests -p 'test_delivery*.py'`。安装与测试均无需同级仓库。
