@@ -47,6 +47,14 @@ uv run --locked python -m foundry eval --fixture
 
 要运行真实模型，在当前环境设置 FOUNDRY_MODEL、OPENAI_API_KEY，使用兼容服务时再设置 OPENAI_BASE_URL。执行 `uv run --locked python -m foundry chat` 可在同一进程内连续对话；执行 `uv run --locked python -m foundry eval` 使用同一个业务入口和独立 Oracle。
 
+## 让 AI 接手已有项目
+
+在业务仓打开 AI 编程工具，发送下面的任务，替换需求编号即可。
+
+> 请按 AGENTS.md 和实际项目配置接续 R03。只读核对目标、当前运行版本、失败和未验范围，给出下一步。已有证据按需复用，不启动评测或改动资料。
+
+首次接入见[接入指南](docs/adopt.md#已有项目的交付与接续)。克隆框架可运行公开示例。个人证据、会话和私有业务材料需要从授权来源恢复。
+
 ## 智能体接手与验收手册
 
 ### 接手后先判断项目
@@ -56,7 +64,7 @@ uv run --locked python -m foundry eval --fixture
 在同一项目和登记环境下执行 `quality verify` 时，命令会自动复查已登记范围的最新 pytest 回执。输出中的 `pytest` 给出范围、证据和状态，只有该范围通过且原有评测检查通过才返回成功。未登记项目沿用原流程。其他环境或范围的回执需分别核对。
 
 1. 读取 AGENTS.md 和 docs/constitution.md，核对当前目录、Git 分支、未提交改动及授权。发行源码有 templates/，从这里执行 init。已有 business/ 的项目直接在原项目工作。外部系统按 docs/adopt.md 在独立评测目录适配，禁止覆盖原项目。
-2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。新项目默认使用 docs/CHECKLIST.md。已有项目按现行绑定定位清单，个人模式按 .delivery/CHECKLIST.md 接续，保留原工程验收依据。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
+2. 业务目标、范围、禁止动作和独立依据以 SPEC.md 为准。新项目默认使用 docs/CHECKLIST.md。已有项目按现行绑定定位清单，个人模式通过主仓 `.delivery/CHECKLIST.md` 定位需求，按接续回执读 START.md，保留原工程验收依据。找到上次停点、未关闭的验收 ID、运行目录及下一动作，打开原始交互核实。没有依据时先记录缺口，不能继承旧结论。按风险和用户价值选择下一项。
 3. 记录本次影响范围和停止条件。先在原版本走正常入口复现，再补反例和允许的变体。冻结原问、前置、身份、数据、模型、预算、预期和判据。开发、真实调用、写入、发布分别核对授权。项目 Python 扩展只在可信目录执行。凭据从环境注入。
 4. 在首个违约层修改，跑项目自己的模块与集成测试，再按下文校验。发现契约冲突或缺少授权时只停受影响的步骤，继续独立验证。日常文档修正按影响范围验证，无需生成空任务。
 
@@ -177,7 +185,7 @@ uv run --locked python scripts/package_release.py
 
 升级时从新发行目录执行 `uv run --locked python -m foundry upgrade ../my-agent ../my-agent-candidate`，用两边相同的冻结用例重新验证。开发者可以在本机查看只读质量页面。详见 [使用与升级](docs/operations.md)、[框架宪法](docs/constitution.md)、[独立复核](docs/review.md)。
 
-从 v0.1.3 起支持对每次运行分别登记业务结果与用户正文的复核意见。用 `python -m foundry review RUN` 从新会话打开待判用例，使用 `compare BASE CANDIDATE --require-review` 验证候选自动检查与逐题复核均通过。登记格式与接手流程见 [独立评审](docs/review.md)。
+每次运行可以分别登记业务结果与用户正文的复核意见。用 `python -m foundry review RUN` 从新会话打开待判用例，使用 `compare BASE CANDIDATE --require-review` 验证候选自动检查与逐题复核均通过。登记格式与接手流程见 [独立评审](docs/review.md)。
 
 
 **历史验证（v0.2.0）**　 12 项回归通过；真实 v0.1.4 生成的业务包并行升级后，原 Checklist 与用例逐字节一致，两题受控模型 pass → pass；故障注入原题 fail → pass、相邻 pass → pass；外部 Target 的动态澄清及缺内部观测反例已验证；离线锁校验、独立开工与交付复核通过。
