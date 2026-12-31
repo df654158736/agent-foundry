@@ -2,6 +2,11 @@
 
 从 GitHub 接手时先读 [项目规则](AGENTS.md) 和 [README](README.md)。在仓库根核对 `git status --short --branch`、`git remote -v`、`git rev-parse HEAD`。保留原有改动和 GitHub 远端。下文使用 Bash，Windows 建议 WSL。准备 Git、Python 3.12 和 uv 0.12.2，远程恢复另需 OpenSSH。仅在获准的本机安装依赖。
 
+## 选择工作入口
+
+- 维护框架或试跑示例时，按下文核对源码。公开示例无需恢复私人快照。
+- 接手已有业务项目时，先按[项目接入说明](docs/adopt.md#已有项目的交付与接续)核对主仓、配置和授权。个人工作台和共享清单各按自身入口读取。缺少个人材料时说明缺口，保留现有绑定。
+
 ## 核对源码
 
 ```bash

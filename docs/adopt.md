@@ -252,7 +252,7 @@ Oracle 仅在评测过程读取，不跨入口注入业务；已存在评测器�
 | 配置 | 接续依据 | 入口 |
 | --- | --- | --- |
 | 团队 `.delivery/project.json` | `SPEC.md`、`docs/CHECKLIST.md` 或映射指定的原件 | `delivery status` |
-| 个人 `.delivery/project.local.json` 或未跟踪且指定个人模式的 `project.json` | `.delivery/CHECKLIST.md` 索引、需求目录中的规格和清单、工程验收依据 | `delivery check --brief` |
+| 个人 `.delivery/project.local.json` 或未跟踪且指定个人模式的 `project.json` | `.delivery/CHECKLIST.md` 索引、需求的 START.md、规格与分项依据、工程验证记录 | `delivery check --brief` |
 | 无绑定 | 项目自有规范、活动清单及实际证据 | 按项目规则继续，接入前确认资料归属 |
 
 个人配置优先，两份配置共存时须属于同一框架。只有团队 `.delivery/project.json` 可以由 Git 跟踪。克隆仓库不会恢复个人资料、历史会话或授权。换机时先停止写入，核对并恢复可信备份，保留工作区标识。遇到资料缺失或框架冲突时先查明原因，不覆盖原件。
@@ -269,7 +269,7 @@ delivery status
 个人项目先按 `delivery guide` 准备个人配置、索引和需求原件。使用个人配置首次绑定时运行 `delivery bind < .delivery/project.local.json`。已有基线直接接续。关联工作树无需重绑，不复制个人目录。
 
 - 在个人项目的原会话说「把刚才讨论的内容新建为独立需求」，或调用 `$delivery-new`。按用户目标组织验收，待取舍问题单列。新建后在需求概览核对范围，开发和签收各需明确授权。
-- 查看个人需求用 `delivery next --id R03 --brief`，明确接手时换用 `--resume`，以实际编号替换 R03。关联会话只用于定位。
+- 查看个人需求用 `delivery next --id R03 --brief`，明确接手时换用 `--resume`，以实际编号替换 R03。关联会话只用于定位。先看主仓 `.delivery/requirements/R03/START.md`，按需读 OPEN.md、SPEC.md 和 verification.json。未生成摘要的项目按原索引查阅。
 - 在执行树运行 `delivery update R03` 获取原件和 revision，按实际成果写回。并发更新同一需求时先复读并合入差异。保留原始失败、修复结果、未验证条件和实际被测版本。
 - 共享看板用 `delivery dashboard --no-open` 生成，来源变化后核实并加 `--refresh`。个人工作台首次在主仓运行 `delivery manage enable`，随后用 `delivery dashboard` 打开。本机入口含私有资料，不上传、不转发。
 
